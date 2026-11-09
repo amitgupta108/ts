@@ -1,7 +1,8 @@
-import type { UIApp } from "../../app/ui";
+import type { UIApp } from "../../app/ui.js";
+import { HTMLContainer } from "./container.js";
 
-export class TabGroup extends EventTarget {
-	private self: HTMLDivElement;
+export class TabGroup extends HTMLContainer {
+	name: string;
 	private label_group: HTMLDivElement;
 	private labels!: string[];
 	private parent: UIApp;
@@ -12,14 +13,12 @@ export class TabGroup extends EventTarget {
 		this.switchTabs(target.textContent as string);
 	};
 
-	constructor(id: string, container: string, parent: UIApp) {
-		super();
+	constructor(id: string, name: string, parent: UIApp) {
+		super(id);
+		this.name = name;
 		this.parent = parent;
 
-		this.self = document.createElement("div");
-		this.self.id = id;
 		this.self.className = "content-box";
-		document.getElementById(container)!.appendChild(this.self);
 		this.label_group = document.createElement("div");
 		this.label_group.className = "tabs";
 		this.self.appendChild(this.label_group);
@@ -148,7 +147,7 @@ export class TabGroup extends EventTarget {
 		(this.self.querySelector('#basket-toggle') as HTMLInputElement).disabled = flag;
 	}
 
-	postEvent(event: Event) {
-		this.parent.notifyEvent(event, this.self.id);
+	postEvent(event: MouseEvent) {
+		this.parent.notifyEvent(event, this.name);
 	}
 }

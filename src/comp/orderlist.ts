@@ -2,14 +2,15 @@ import { UIApp } from "../app/ui.js";
 import { Eventer } from "../services/eventservice.js";
 import { RowFactory } from "../utils/factory.js";
 import { ORDERSTATE, ORDERACTION, type Order } from "../utils/types.js";
+import { HTMLContainer } from "../comp/html/container.js";
 
 export class OrderList {
-    container: HTMLDivElement;
+    container: HTMLContainer;
     parent: UIApp;
     orders: Order[];
 
-    constructor(container: string, parent: UIApp) {
-        this.container = document.getElementById(container) as HTMLDivElement;
+    constructor(id: string, parent: UIApp) {
+        this.container = new HTMLContainer(id);
         this.parent = parent;
         this.orders = [];
     }
@@ -20,7 +21,7 @@ export class OrderList {
         const tbody = document.createElement("tbody");
         table.appendChild(tbody);
 
-        this.container.appendChild(table);
+        this.container.self.appendChild(table);
         this.setupListenersEx();
     }
 
@@ -39,12 +40,20 @@ export class OrderList {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const clicked = e.target as HTMLElement;
-                this.filterOrders(clicked.innerText);
+                if (clicked.innerText === "Refresh")
+                    this.orderRows(this.orders);
+                else
+                    this.filterOrders(clicked.innerText);
             }, true);
         }
     }
 
     setupListenersEx() {
+        Eventer.addEventListener('order', (e: Event) => {
+            const order = (e as CustomEvent<Order>).detail;
+            this.orders.push(order);
+        });
+
         Eventer.addEventListener('orderbook', (e: Event) => {
             const orders = (e as CustomEvent).detail as Order[];
             this.listOrdersAll(orders);
@@ -52,12 +61,16 @@ export class OrderList {
     }
 
     filterOrders(scrip: string) {
+        const rows = this.container.self.querySelector('tbody')?.querySelectorAll('tr') as NodeListOf<HTMLTableRowElement>;
+        if (this.orderRows.length !== rows.length)
+            this.orderRows(this.orders);
+
         let tqty = 0;
-        this.container.querySelector('tbody')?.querySelectorAll('tr')?.forEach((row: HTMLTableRowElement) => {
-            const display = ((row.cells[0] as HTMLTableCellElement).textContent === scrip || scrip === 'Reset') ? 'flex' : 'none';
+        rows?.forEach((row: HTMLTableRowElement) => {
+            const display = ((row.cells[0] as HTMLTableCellElement).textContent === scrip) ? 'flex' : 'none';
             row.style.display = display;
 
-            if (!(scrip === undefined || scrip === '' || scrip === 'Reset') && row.style.display === 'flex') {
+            if (!(scrip === undefined || scrip === '') && row.style.display === 'flex') {
                 const qty: number = row.cells[7]?.textContent === 'C' ? Number(row.cells[3]?.textContent) : 0;
                 tqty += qty * (row.cells[2]?.textContent === ORDERACTION.BUY ? 1 : -1);
                 row.cells[5]!.textContent = String(tqty);
@@ -69,13 +82,13 @@ export class OrderList {
     }
 
     selector(symbols: string[]) {
-        const header_row = this.container.querySelector('thead')?.querySelector('tr');
+        const header_row = this.container.self.querySelector('thead')?.querySelector('tr');
         header_row!.innerHTML = '';
 
-        const reset_btn = document.createElement('button');
-        reset_btn.innerText = 'Reset';
-        reset_btn.classList.add('barely-raised-btn');
-        header_row!.appendChild(reset_btn);
+        const refresh_btn = document.createElement('button');
+        refresh_btn.innerText = 'Refresh';
+        refresh_btn.classList.add('barely-raised-btn');
+        header_row!.appendChild(refresh_btn);
 
         for (const s of symbols) {
             const btn = document.createElement('button');
@@ -99,7 +112,7 @@ export class OrderList {
 
     orderRows(orders: Order[], options?: any) {
 
-        const tbody = this.container.querySelector('tbody') as HTMLTableSectionElement;
+        const tbody = this.container.self.querySelector('tbody') as HTMLTableSectionElement;
         tbody.innerHTML = '';
 
         orders.forEach((order: Order) => {
@@ -119,7 +132,7 @@ export class OrderList {
             if (order.state === ORDERSTATE.OPENED)
                 this.cancelDialog(cells[8] as HTMLTableCellElement);
 
-            this.container.querySelector('tbody')!.append(new_row);
+            this.container.self.querySelector('tbody')!.append(new_row);
         });
     }
 

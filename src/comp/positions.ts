@@ -4,10 +4,12 @@ import { Eventer } from "../services/eventservice.js";
 import { UIApp } from "../app/ui.js";
 import { Position } from "../entity/position.js";
 import { LOT_SIZE } from "../utils/constants.js";
+import type { UIComponent } from "../utils/interfaces.js";
+import { HTMLContainer } from "./html/container.js";
 
-export class Positions {
+export class Positions implements UIComponent {
     positions: Map<string, Position>;
-    container: HTMLDivElement;
+    container: HTMLContainer;
     parent: UIApp;
     pl_fields_ref?: HTMLTableCellElement[];
     stockCode?: string;
@@ -15,7 +17,7 @@ export class Positions {
     constructor(id: string, parent: UIApp) {
         this.positions = new Map<string, Position>();
         this.parent = parent;
-        this.container = document.getElementById(id) as HTMLDivElement;
+        this.container = new HTMLContainer(id);
         this.pl_fields_ref = new Array(3);
     }
 
@@ -27,7 +29,7 @@ export class Positions {
         table.appendChild(tbody);
         table.appendChild(this.footer());
 
-        this.container.appendChild(table);
+        this.container.self.appendChild(table);
         this.setupListeners();
         this.setupListnersEx();
     }
@@ -108,8 +110,8 @@ export class Positions {
     }
 
     setupListeners() {
-        const pos_exit_btn = document.getElementById('pos-exit-btn') as HTMLButtonElement;
-        const tbody = this.container.querySelector('tbody') as HTMLTableSectionElement;
+        const pos_exit_btn = this.container.self.querySelector('#pos-exit-btn') as HTMLButtonElement;
+        const tbody = this.container.self.querySelector('tbody') as HTMLTableSectionElement;
 
         pos_exit_btn.addEventListener('click', (event) => {
             event.stopPropagation();
@@ -125,11 +127,11 @@ export class Positions {
                 checkbox.checked = false;
             });
             pos_exit_btn.disabled = true;
-            (document.getElementById('exit-all-cb') as HTMLInputElement).checked = false;
+            (this.container.self.querySelector('#exit-all-cb') as HTMLInputElement).checked = false;
             this.parent.showOrderWindow();
         });
 
-        const select_all_cb = document.getElementById('exit-all-cb') as HTMLInputElement;
+        const select_all_cb = this.container.self.querySelector('#exit-all-cb') as HTMLInputElement;
         select_all_cb.addEventListener('change', (event) => {
             event.stopPropagation();
             const checkboxes = tbody.querySelectorAll(`input[type="checkbox"]:not(:disabled)`);

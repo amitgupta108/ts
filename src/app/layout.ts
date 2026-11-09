@@ -2,8 +2,10 @@ import { Resizer } from '../comp/html/resizer.js';
 import { UIApp } from './ui.js'
 import { TradeButtons } from '../custom/tradebuttons.js';
 import { TabGroup } from "../comp/html/tabgroup.js";
-import type { AppProfile } from '../utils/types.js';
+import type { AppProfile, FloaterDimension } from '../utils/types.js';
+import { Floater } from "../comp/html/floater.js";
 import { tg_1_id, tg_2_id, tg_3_id } from '../utils/constants.js';
+
 export class Layout {
 
     parent: UIApp;
@@ -24,9 +26,9 @@ export class Layout {
         this.hrResizer = new Resizer('h', 'h-resizer-right');
         this.vResizer = new Resizer('v', 'v-resizer');
 
-        this.chart_group = new TabGroup(tg_1_id, 'left-bottom-pane', this.parent);
-        this.oc_group = new TabGroup(tg_2_id, 'right-top-pane', this.parent);
-        this.positions_group = new TabGroup(tg_3_id, 'right-bottom-pane', this.parent);
+        this.chart_group = new TabGroup('left-bottom-pane', tg_1_id, this.parent);
+        this.oc_group = new TabGroup('right-top-pane', tg_2_id, this.parent);
+        this.positions_group = new TabGroup('right-bottom-pane', tg_3_id, this.parent);
 
         customElements.define('trade-buttons', TradeButtons);
     }
@@ -54,5 +56,9 @@ export class Layout {
 
     getPositionsGroup(): TabGroup {
         return this.positions_group;
+    }
+
+    newFloater(id: string, options: FloaterDimension) {
+        return new Floater(id, options);
     }
 }

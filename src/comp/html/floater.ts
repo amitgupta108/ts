@@ -1,25 +1,34 @@
-let isDragging: boolean = false;
-let startX: number = 0;
-let startY: number = 0;
-let initialLeft: number = 0;
-let initialTop: number = 0;
-let isResizing: boolean = false;
-let startWidth: number = 0;
-let startHeight: number = 0;
+import type { Container, UIComponent } from "../../utils/interfaces.js";
+import type { FloaterDimension } from "../../utils/types.js";
+import { FloaterDefault } from "../../utils/constants.js";
 
-export class Floater {
+export class Floater implements Container {
     self: HTMLDivElement;
     head: HTMLDivElement;
     resizer?: HTMLDivElement;
+    component?: UIComponent;
+    isResizable: boolean;
+    isDraggable: boolean;
 
-    constructor(id: string, resizable: boolean = false) {
-        this.self = document.getElementById(id) as HTMLDivElement;
+    constructor(id: string, dim: FloaterDimension) {
+        this.self = document.createElement('div');
+        this.self.id = id;
+        this.self.classList.add('floater-window');
+
+        this.self.style.top = `${dim.top}px`;
+        this.self.style.left = `${dim.left}px`;
+        this.self.style.width = `${dim.width}px`;
+        this.self.style.height = `${dim.height}px`;
+        this.isResizable = dim.isResizable;
+        this.isDraggable = dim.isDraggable;
+        document.body.appendChild(this.self);
+
         this.head = document.createElement("div")
         this.head.id = id + '-header';
         this.head.classList.add("floater-header");
         this.self.appendChild(this.head);
 
-        if (resizable) {
+        if (this.isResizable) {
             this.resizer = document.createElement("div");
             this.resizer.id = id + '-resizer';
             this.resizer.classList.add("floater-resizer-br");
@@ -97,7 +106,7 @@ export class Floater {
         */
     }
 
-    p_init() {
+    init() {
         this.head.addEventListener('pointerdown', (e) => {
             e.preventDefault(); // Stop text selection / canvas image dragging glitches
 
@@ -106,8 +115,8 @@ export class Floater {
             document.body.classList.add('is-dragging');
 
             // Track starting points
-            const startX = e.clientX;
-            const startY = e.clientY;
+            let startX = e.clientX;
+            let startY = e.clientY;
             const initialLeft = this.self.offsetLeft;
             const initialTop = this.self.offsetTop;
 
@@ -138,5 +147,15 @@ export class Floater {
             window.addEventListener('pointermove', onPointerMove);
             window.addEventListener('pointerup', onPointerUp);
         });
+    }
+
+    addComponent(comp: UIComponent, heading: string) {
+        this.component = comp;
+        this.self.appendChild(comp.container.self as HTMLDivElement);
+        this.head.textContent = heading;
+    }
+
+    display(flag: boolean, options: any = {}) {
+        this.self.style.display = flag ? 'flex' : 'none';
     }
 }

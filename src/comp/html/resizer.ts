@@ -49,12 +49,13 @@ export class Resizer {
     }
 
     render(pane1: string, pane2: string, split: number) {
+        this.split = split;
         this.pane1 = document.getElementById(pane1) as HTMLDivElement;
         this.pane2 = document.getElementById(pane2) as HTMLDivElement;
         this.flex_dim = this.type === 'h' ?
             document.body.clientHeight - navbarHeight :
             document.body.clientWidth;
-        this.dim1 = split * this.flex_dim;
-        this.dim2 = (1 - split) * this.flex_dim;
+        this.dim1 = this.split * this.flex_dim;
+        this.dim2 = (1 - this.split) * this.flex_dim;
     }
 }

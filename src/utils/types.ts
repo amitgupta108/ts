@@ -107,7 +107,6 @@ export interface Order {
     pricedAt?: number;
     orderid: string;
     ordertype: ORDERTYPE;
-    pricetype: ORDERTYPE
     price: number;
     state: ORDERSTATE;
     modify?: boolean;
@@ -125,4 +124,13 @@ export interface BookedPosition {
     quantity: number;
     buyv: number;
     sellv: number;
+}
+
+export interface FloaterDimension {
+    isDraggable: boolean;
+    isResizable: boolean;
+    top: number;
+    left: number;
+    width: number;
+    height: number;
 }

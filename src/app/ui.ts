@@ -5,11 +5,13 @@ import { OptionChain } from '../entity/optionchain.js';
 import { OrderWindow } from '../comp/orderwindow.js';
 import { Layout } from "./layout.js";
 import { Positions } from '../comp/positions.js';
-import { tg_1_id, tg_2_id, tg_3_id } from '../utils/constants.js';
+import { Floater } from '../comp/html/floater.js';
+import { FloaterDefault, tg_1_id, tg_2_id, tg_3_id } from '../utils/constants.js';
 
 import type { AppProfile, ChartRequest, HistoryRequest, ORDERACTION, Order } from '../utils/types.js';
 import type { PriceScaleId } from "openalgo-charts"
 import { OrderList } from '../comp/orderlist.js';
+import { TVChart } from '../entity/tvchart.js';
 
 export class UIApp {
     parent: TPWebApp;
@@ -18,6 +20,7 @@ export class UIApp {
     layout: Layout;
     futures_chart?: HistoryChart;
     options_chart?: StrategyChart;
+    floater_chart?: Floater;
     c_optionchain?: OptionChain;
     n_optionchain?: OptionChain;
     order_dialog?: OrderWindow;
@@ -55,10 +58,10 @@ export class UIApp {
         const expiry1 = this.profile!.oExpiries![0]! as string;
         const expiry2 = this.profile!.oExpiries?.at(1) as string;
 
-        this.c_optionchain = new OptionChain(expiry1, `${tg_2_id}_${expiry1}_content`, this);
+        this.c_optionchain = new OptionChain('current', expiry1, `${tg_2_id}_${expiry1}_content`, this);
         this.c_optionchain.init();
         if (expiry2) {
-            this.n_optionchain = new OptionChain(expiry2, `${tg_2_id}_${expiry2}_content`, this);
+            this.n_optionchain = new OptionChain('next', expiry2, `${tg_2_id}_${expiry2}_content`, this);
             this.n_optionchain.init();
         }
 
@@ -152,6 +155,8 @@ export class UIApp {
             const clicked = event.target as HTMLButtonElement;
             if (clicked.innerText.toUpperCase() === 'C')
                 this.loadStrategyChart();
+            else if (clicked.innerText === '>')
+                this.newFloatingChart();
         }
         else if (tg_id === tg_3_id) {
             const clicked = event.target as HTMLButtonElement;
@@ -197,5 +202,13 @@ export class UIApp {
 
     connect() {
         this.parent.connect(this.profile!);
+    }
+
+    newFloatingChart() {
+        this.floater_chart = this.layout.newFloater('floating-chart-pane',
+            { top: 60, left: 40, width: 800, height: 600, isResizable: true, isDraggable: true });
+        this.floater_chart.addComponent(new TVChart('big-chart', this), 'Floating Chart');
+        this.floater_chart.init();
+        this.floater_chart.display(true);
     }
 }

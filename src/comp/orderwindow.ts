@@ -1,8 +1,8 @@
 import type { UIApp } from "../app/ui.js";
-import { ORDERACTION, ORDERTYPE, type Order, type Quote } from "../utils/types.js";
+import { ORDERACTION, ORDERTYPE, type FloaterDimension, type Order, type Quote } from "../utils/types.js";
 import { RowFactory } from "../utils/factory.js";
 import { Eventer } from "../services/eventservice.js";
-import { order_template } from "../utils/constants.js";
+import { FloaterDefault, LOT_SIZE, order_template } from "../utils/constants.js";
 import { Floater } from "./html/floater.js";
 
 //const sound_order_submit = new Audio("../assets/order_submit.wav");
@@ -13,12 +13,12 @@ export class OrderWindow extends Floater {
     err_validate: boolean = false;
 
     constructor(id: string, parent: UIApp) {
-        super(id);
+        super(id, FloaterDefault);
         this.parent = parent;
     }
 
     init() {
-        this.p_init();
+        super.init();
 
         const table = document.createElement("table");
         table.id = 'order-window-table';
@@ -230,7 +230,10 @@ export class OrderWindow extends Floater {
 
     validateOrder() {
         const rows = this.getOrderRows();
-
+        this.err_validate = false;
+        rows.forEach((r) => {
+            r.style.border = "";
+        });
         this.inprocess_orders = rows.map((r) => {
             const symbol = r.title;
             const action_btn = r.querySelector('#ow-action-btn') as HTMLButtonElement;
@@ -238,24 +241,24 @@ export class OrderWindow extends Floater {
             const order = this.getOrderTemplate(symbol, action);
 
             const selectbox = r.querySelector('#ow-lot-select') as HTMLSelectElement;
-            order.quantity = Number(selectbox.value);
+            order.quantity = Number(selectbox.value) * (LOT_SIZE[this.parent.getProfileProperty('stockCode') as keyof typeof LOT_SIZE] ?? 0);
             const pricetype = r.querySelector('#ow-order-type') as HTMLElement;
             order.ordertype = pricetype.innerText as ORDERTYPE;
-            order.pricetype = order.ordertype;
 
-            if (!(symbol?.length > 1) || !(action?.length > 0) || !(order.quantity > 0)) {
+            if (symbol.length < 1 || action.length < 1 || order.quantity < 1) {
                 r.style.border = "1px solid red";
                 this.err_validate = true;
             }
 
             const lmtp_display = r.querySelector('#ow-lmtp-input') as HTMLInputElement;
-            if (order.pricetype === ORDERTYPE.LIMIT) {
+            if (order.ordertype === ORDERTYPE.LIMIT) {
                 if (lmtp_display.value === '') {
                     lmtp_display.style.border = '1px solid red';
                     this.err_validate = true;
                 }
-                else
+                else {
                     order.price = Number(lmtp_display.value);
+                }
             }
             return order;
         });

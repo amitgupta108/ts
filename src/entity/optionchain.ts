@@ -4,11 +4,15 @@ import { RowFactory } from '../utils/factory.js';
 import { OptionGreeks } from '../utils/greeks.js';
 import { UIApp } from '../app/ui.js';
 import { STRIKE_SIZE } from '../utils/constants.js';
-export class OptionChain {
+import type { UIComponent } from '../utils/interfaces.js';
+import { HTMLContainer } from "../comp/html/container.js";
+
+export class OptionChain implements UIComponent {
     static optionChains: Map<string, OptionChain> = new Map();
 
     expiry: string;
-    container: HTMLDivElement;
+    name: string;
+    container: HTMLContainer;
     atm: number = 0;
     row_map: Map<string, HTMLTableRowElement> = new Map();
     OTMRange = { high: 9, low: 2 };
@@ -16,10 +20,11 @@ export class OptionChain {
     interval: number;
     decorations = new Map();
 
-    constructor(expiry: string, v_oc_id: string, parent: UIApp) {
+    constructor(name: string, expiry: string, v_oc_id: string, parent: UIApp) {
+        this.name = name;
         this.expiry = expiry;
-        this.container = document.getElementById(v_oc_id) as HTMLDivElement;
         this.parent = parent;
+        this.container = new HTMLContainer(v_oc_id);
         this.interval = STRIKE_SIZE[this.parent.getProfileProperty('stockCode') as keyof typeof STRIKE_SIZE];
 
         OptionChain.optionChains.set(expiry, this);
@@ -37,7 +42,7 @@ export class OptionChain {
             h_call_tbl.append(this.createRow('CE'));
             h_put_tbl.append(this.createRow('PE'));
         }
-        this.container.append(h_call_tbl, h_put_tbl);
+        this.container.self.append(h_call_tbl, h_put_tbl);
 
         this.setupListenersEx();
     }
@@ -54,7 +59,7 @@ export class OptionChain {
 
     setupListenersEx() {
         Eventer.addEventListener('quote', (event: any) => {
-            if (!this.container.checkVisibility()) return;
+            if (!this.container.self.checkVisibility()) return;
 
             var q = event.detail as ExQuote;
 
@@ -100,7 +105,7 @@ export class OptionChain {
             this.atm - (this.OTMRange.high - i) * this.interval;
         const symbol = this.parent.getProfileProperty('stockCode') + this.expiry + strike + type;
 
-        const [call_tbl, put_tbl] = this.container.querySelectorAll('table');
+        const [call_tbl, put_tbl] = this.container.self.querySelectorAll('table');
         const rows = type === 'CE' ? call_tbl!.rows : put_tbl!.rows;
         const row = rows[i] as HTMLTableRowElement;
         this.row_map.set(symbol, row);
@@ -176,7 +181,7 @@ export class OptionChain {
     }
 
     getHighlightedRowSymbols(): string[] {
-        return Array.from(this.container.querySelectorAll('tr.row-highlight')).map((r) => {
+        return Array.from(this.container.self.querySelectorAll('tr.row-highlight')).map((r) => {
             return (r as HTMLTableRowElement).title as string;
         });
     }
