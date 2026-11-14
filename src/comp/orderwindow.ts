@@ -33,7 +33,7 @@ export class OrderWindow extends Floater {
         this.setupListenersEx();
     }
 
-    footer() {
+    private footer() {
         const tfoot = document.createElement("tfoot");
         tfoot.classList.add('ow-action-panel')
 
@@ -56,7 +56,7 @@ export class OrderWindow extends Floater {
         return tfoot;
     }
 
-    setupListners() {
+    private setupListners() {
         (this.self.querySelector('#ow-submit-btn') as HTMLButtonElement).addEventListener('click', (e) => {
             e.stopPropagation();
             this.submitOrder();
@@ -73,7 +73,7 @@ export class OrderWindow extends Floater {
         });
     }
 
-    setupListenersEx() {
+    private setupListenersEx() {
         Eventer.addEventListener("quote", (e: Event) => {
             if (this.self.checkVisibility() === false)
                 return;
@@ -83,7 +83,7 @@ export class OrderWindow extends Floater {
         });
     }
 
-    createRow() {
+    private createRow() {
         const row = RowFactory.create(RowFactory.templates.orderwindow) as HTMLTableRowElement;
         row.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -103,7 +103,7 @@ export class OrderWindow extends Floater {
         return row;
     }
 
-    handleRowClick(e: Event) {
+    private handleRowClick(e: Event) {
         const clicked = e.target as HTMLElement;
         const parent = e.currentTarget as HTMLTableRowElement;
 
@@ -115,7 +115,7 @@ export class OrderWindow extends Floater {
             parent.remove();
     }
 
-    handleRowChange(e: Event) {
+    private handleRowChange(e: Event) {
         const clicked = e.target as HTMLElement;
         const parent = e.currentTarget as HTMLTableRowElement;
 
@@ -125,7 +125,7 @@ export class OrderWindow extends Floater {
             this.flipOrderAction(clicked as HTMLButtonElement, parent);
     }
 
-    handleQuote(q: Quote) {
+    private handleQuote(q: Quote) {
         const rows = this.getOrderRows();
         if (rows.length === 0)
             return;
@@ -142,7 +142,7 @@ export class OrderWindow extends Floater {
         });
     }
 
-    flipOrderType(clicked: HTMLElement, parent: HTMLTableRowElement) {
+    private flipOrderType(clicked: HTMLElement, parent: HTMLTableRowElement) {
         clicked.textContent = (clicked.textContent === ORDERTYPE.LIMIT ? ORDERTYPE.MARKET : ORDERTYPE.LIMIT);
         const limitp = parent.querySelector('#ow-lmtp-input') as HTMLInputElement;
         limitp.disabled = (clicked.textContent === ORDERTYPE.MARKET);
@@ -150,11 +150,11 @@ export class OrderWindow extends Floater {
             limitp.value = "";
     }
 
-    flipOrderAction(clicked: HTMLButtonElement, orderRow: HTMLTableRowElement) {
+    private flipOrderAction(clicked: HTMLButtonElement, orderRow: HTMLTableRowElement) {
         this.flipCSS(clicked, orderRow.querySelector('select') as HTMLSelectElement);
     }
 
-    flipCSS(action_btn: HTMLButtonElement, selectbox: HTMLSelectElement) {
+    private flipCSS(action_btn: HTMLButtonElement, selectbox: HTMLSelectElement) {
         var action = action_btn.innerText;
         action_btn.innerText = action === 'B' ? 'S' : 'B';
         if (action === 'B') {
@@ -167,7 +167,7 @@ export class OrderWindow extends Floater {
         }
     }
 
-    getOrderRows() {
+    private getOrderRows() {
         return Array.from(this.self.querySelector('tbody')!.rows);
     }
 
@@ -184,7 +184,7 @@ export class OrderWindow extends Floater {
         this.show();
     }
 
-    getOrderTemplate(symbol: string, action: ORDERACTION) {
+    private getOrderTemplate(symbol: string, action: ORDERACTION) {
         const order = structuredClone(order_template);
         order.appid = this.parent.getProfileProperty('appid') as string;
         order.stockCode = this.parent.getProfileProperty('stockCode') as string;
@@ -228,7 +228,7 @@ export class OrderWindow extends Floater {
         this.err_validate = false;
     }
 
-    validateOrder() {
+    private validateOrder() {
         const rows = this.getOrderRows();
         this.err_validate = false;
         rows.forEach((r) => {
@@ -265,7 +265,7 @@ export class OrderWindow extends Floater {
         (this.self.querySelector('#ow-submit-btn') as HTMLButtonElement).disabled = this.err_validate;
     }
 
-    submitOrder() {
+    private submitOrder() {
         if (!this.err_validate) {
             this.parent.submitOrders(this.inprocess_orders);
 

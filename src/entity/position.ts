@@ -37,7 +37,7 @@ export class Position {
         this.setupListeners();
     }
 
-    setupListeners() {
+    private setupListeners() {
         this.row!.addEventListener('change', (e) => {
             e.stopPropagation();
             if ((e.target as HTMLInputElement).id === 'pos-exit-cb') {
@@ -80,14 +80,14 @@ export class Position {
         (this.row?.querySelector('#pos-exit-cb') as HTMLInputElement).disabled = this.open.quantity === 0;
     }
 
-    openOrder(action: 'create' | 'close') {
+    private openOrder(action: 'create' | 'close') {
         const opencount = Array.from(this.orders.values()).filter((o) => o.state === ORDERSTATE.OPENED).length;
         const label = this.row!.querySelector('#order-display-btn') as HTMLButtonElement;
         label!.innerText = (opencount === 0 ? 'N' : String(opencount));
         label!.style.backgroundColor = (opencount === 0 ? 'white' : 'skyblue');
     }
 
-    executedOrder(order: Order) {
+    private executedOrder(order: Order) {
         this.openOrder('close');
         this.value('ltp', order.pricedAt!);
         this.calculatePL();
@@ -102,7 +102,7 @@ export class Position {
         (this.row!.querySelector('#pos-exit-cb') as HTMLInputElement).disabled = this.open.quantity === 0;
     }
 
-    calculatePL() {
+    private calculatePL() {
         let buyv = 0; let sellv = 0;
         let buyq = 0; let sellq = 0;
 
@@ -140,40 +140,4 @@ export class Position {
         this.value('unrealized_pl', (Number(this.value('ltp')!) - Number(this.value('avg_price')!)) * this.open.quantity);
         this.value('total_pl', (Number(this.value('unrealized_pl')) + Number(this.value('realized_pl'))));
     }
-    /*
-        executedOrder(order: Order) {
-            this.openOrder('close');
-    
-            if (this.open.quantity !== 0 && Math.sign(this.open.quantity) !== (order.action === ORDERACTION.BUY ? 1 : -1)) {
-                this.reducePosition(order);
-            }
-            this.increasePosition(order);
-            this.value('ltp', order.pricedAt!);
-        }
-    
-        reducePosition(order: Order) {
-            if (order.action === ORDERACTION.BUY) {
-                this.booked.buyv += order.filled_q! * order.pricedAt!;
-            } else {
-                this.booked.sellv += order.filled_q! * order.pricedAt!;
-            }
-            this.booked.quantity += order.filled_q!;
-    
-            this.value('booked_qty', this.booked.quantity);
-            this.value('realized_pl', this.booked.sellv - this.booked.buyv);
-        }
-    
-        increasePosition(order: Order) {
-            const buysell = order.action === ORDERACTION.BUY ? 1 : -1;
-            this.open.quantity += order.filled_q! * buysell;
-            this.open.value += order.filled_q! * order.pricedAt! * buysell;
-            this.open.avgprice = this.open.quantity !== 0 ? this.open.value / this.open.quantity : 0;
-    
-            this.value('avg_price', this.open.avgprice ?? order.pricedAt!);
-            this.value('open_qty', this.open.quantity);
-            this.value('unrealized_pl', (Number(this.value('avg_price')!) - order.pricedAt!) * this.open.quantity);
-            this.value('total_pl', Number(this.value('unrealized_pl')) + Number(this.value('realized_pl')));
-            (this.row!.querySelector('#pos-exit-cb') as HTMLInputElement).disabled = this.open.quantity === 0;
-        }
-    */
 }

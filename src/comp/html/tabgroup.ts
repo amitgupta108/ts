@@ -24,7 +24,7 @@ export class TabGroup extends HTMLContainer {
 		this.self.appendChild(this.label_group);
 	}
 
-	options(): void {
+	private options(): void {
 		const action_tab = document.createElement('div');
 
 		action_tab.classList.add('action-tab');
@@ -64,13 +64,13 @@ export class TabGroup extends HTMLContainer {
 
 		for (var i = 0; i < len; i++) {
 			const label_pane = document.createElement("div") as HTMLDivElement;
-			label_pane.id = `${this.self.id}_${names[i]}`;
+			label_pane.id = `${this.name}_${names[i]}`;
 			label_pane.textContent = names[i]!;
 			label_pane.classList.add("tab");
 			label_pane.addEventListener('click', (e) => this.listener(e));
 
 			const content_pane = document.createElement("div") as HTMLDivElement;
-			content_pane.id = `${this.self.id}_${names[i]}_content`;
+			content_pane.id = `${this.name}_${names[i]}_content`;
 			content_pane.classList.add("tab-content");
 
 			if (i === 0) {
@@ -91,7 +91,7 @@ export class TabGroup extends HTMLContainer {
 	}
 
 	getContentPane(name: string): HTMLDivElement | null {
-		return document.getElementById(`${this.self.id}_${name}_content`) as HTMLDivElement | null;
+		return document.getElementById(`${this.name}_${name}_content`) as HTMLDivElement | null;
 	}
 
 	getActiveContentPane(): HTMLDivElement {
@@ -111,7 +111,7 @@ export class TabGroup extends HTMLContainer {
 	}
 
 	getContentPaneforTab(label: string): HTMLDivElement {
-		const c = this.self.querySelector(`#${this.self.id}_${label}_content`) as HTMLDivElement;
+		const c = this.self.querySelector(`#${this.name}_${label}_content`) as HTMLDivElement;
 		if (c)
 			return c;
 

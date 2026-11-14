@@ -48,7 +48,7 @@ export class ServerInterface {
         return this.socket?.connected ?? false;
     }
 
-    registerHandlers() {
+    private registerHandlers() {
         try {
             this.socket?.on("connect", () => {
                 console.log("socket connected for appid" + this.socket?.id + "-" + this.profile?.appid + "-" + this.socket?.recovered);
@@ -97,6 +97,11 @@ export class ServerInterface {
                 Eventer.eventDispatch('heartbeat', { connected: resp?.order_socket === 1 });
             });
 
+            this.socket?.on("expiries", (expiries: any) => {
+                //Eventer.eventDispatch('expiries', expiries);
+                console.log("expiries " + JSON.stringify(expiries));
+            });
+
             this.socket?.on("stream", (response: string) => {
                 if (response === "paused")
                     this.uiApp.notifyServerEvent({ name: "resumeStream", detail: "paused" });
@@ -110,6 +115,10 @@ export class ServerInterface {
         catch (error) {
             console.log(error);
         }
+    }
+
+    expiries(): void {
+        this.emit('expiries', this.profile?.stockCode);
     }
 
     history(requests: HistoryRequest[]): void {
@@ -141,7 +150,7 @@ export class ServerInterface {
         this.emit('exit', 'exit');
     }
 
-    emit(event: string, data: any) {
+    private emit(event: string, data: any) {
         this.socket?.emit(event, data);
     }
 }

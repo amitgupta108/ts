@@ -47,7 +47,17 @@ export class OptionChain implements UIComponent {
         this.setupListenersEx();
     }
 
-    createRow(type: string) {
+    decorate(symbol: string, decoration: { key: string, value: any }) {
+        const row = this.row_map.get(symbol);
+        if (row !== undefined) {
+            if (decoration.key === 'highlight')
+                this.highlightRow(symbol, row, decoration.value)
+            else if (decoration.key === 'positionsize')
+                this.showOpenPosition(symbol, row, decoration.value);
+        }
+    }
+
+    private createRow(type: string) {
         const tr = RowFactory.create(RowFactory.templates.optionchain) as HTMLTableRowElement;
         tr.classList.add(type === 'CE' ? 'tr-straight' : 'tr-reverse');
         tr.addEventListener('click', (e: Event) => {
@@ -57,7 +67,7 @@ export class OptionChain implements UIComponent {
         return tr;
     }
 
-    setupListenersEx() {
+    private setupListenersEx() {
         Eventer.addEventListener('quote', (event: any) => {
             if (!this.container.self.checkVisibility()) return;
 
@@ -70,7 +80,7 @@ export class OptionChain implements UIComponent {
         });
     }
 
-    handleRowEvent(e: Event) {
+    private handleRowEvent(e: Event) {
         const clicked = e.target as HTMLElement;
         const parent = e.currentTarget as HTMLTableRowElement;
 
@@ -80,14 +90,14 @@ export class OptionChain implements UIComponent {
             this.createOrder(clicked, parent);
     }
 
-    createOrder(clicked: HTMLElement, parent: HTMLTableRowElement) {
+    private createOrder(clicked: HTMLElement, parent: HTMLTableRowElement) {
         const symbol = parent.title;
         const action = clicked.innerText;
 
         this.parent.newOrder(symbol, action as ORDERACTION);
     }
 
-    onUQuote(q: ExQuote) {
+    private onUQuote(q: ExQuote) {
         if (Math.abs(q.ltp - this.atm) > this.interval) {
             this.atm = Math.round(q.ltp / this.interval) * this.interval;
             const range = this.OTMRange.high - this.OTMRange.low;
@@ -100,7 +110,7 @@ export class OptionChain implements UIComponent {
         }
     }
 
-    strike(type: 'CE' | 'PE', i: number) {
+    private strike(type: 'CE' | 'PE', i: number) {
         const strike = type === 'CE' ? this.atm + (this.OTMRange.low + i) * this.interval :
             this.atm - (this.OTMRange.high - i) * this.interval;
         const symbol = this.parent.getProfileProperty('stockCode') + this.expiry + strike + type;
@@ -113,7 +123,7 @@ export class OptionChain implements UIComponent {
         row.title = symbol;
     }
 
-    onQuote(q: ExQuote): void {
+    private onQuote(q: ExQuote): void {
         const row = this.row_map.get(q.symbol) as HTMLTableRowElement;
 
         if (row !== undefined) {
@@ -122,17 +132,7 @@ export class OptionChain implements UIComponent {
         }
     }
 
-    decorate(symbol: string, decoration: { key: string, value: any }) {
-        const row = this.row_map.get(symbol);
-        if (row !== undefined) {
-            if (decoration.key === 'highlight')
-                this.highlightRow(symbol, row, decoration.value)
-            else if (decoration.key === 'positionsize')
-                this.showOpenPosition(symbol, row, decoration.value);
-        }
-    }
-
-    highlightRow(symbol: string, row: HTMLTableRowElement, action: string) {
+    private highlightRow(symbol: string, row: HTMLTableRowElement, action: string) {
         if (action === 'toggle') {
             row.classList.remove('row-hightlight');
             if (this.decorations.get(`${symbol}_hightlight`) === undefined)
@@ -151,7 +151,7 @@ export class OptionChain implements UIComponent {
         }
     }
 
-    showOpenPosition(symbol: string, row: HTMLTableRowElement, psize: number) {
+    private showOpenPosition(symbol: string, row: HTMLTableRowElement, psize: number) {
         if (psize === 0) {
             (row.cells[2]!.childNodes[1] as HTMLElement).textContent = '';
             row.classList.remove('buy', 'sell');

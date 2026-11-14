@@ -25,7 +25,7 @@ export class OrderList {
         this.setupListenersEx();
     }
 
-    header() {
+    private header() {
         const thead = document.createElement("thead");
         const header_row = document.createElement("tr");
 
@@ -34,7 +34,7 @@ export class OrderList {
         return thead;
     }
 
-    setupListener(header_row: HTMLTableRowElement) {
+    private setupListener(header_row: HTMLTableRowElement) {
         const btns = header_row!.querySelectorAll('button');
         for (const btn of btns) {
             btn.addEventListener('click', (e) => {
@@ -48,7 +48,7 @@ export class OrderList {
         }
     }
 
-    setupListenersEx() {
+    private setupListenersEx() {
         Eventer.addEventListener('order', (e: Event) => {
             const order = (e as CustomEvent<Order>).detail;
             this.orders.push(order);
@@ -81,7 +81,7 @@ export class OrderList {
         });
     }
 
-    selector(symbols: string[]) {
+    private selector(symbols: string[]) {
         const header_row = this.container.self.querySelector('thead')?.querySelector('tr');
         header_row!.innerHTML = '';
 
@@ -100,7 +100,7 @@ export class OrderList {
         this.setupListener(header_row!);
     }
 
-    listOrdersAll(orders: Order[]) {
+    private listOrdersAll(orders: Order[]) {
         this.orders = orders;
         const symbols = [...new Set(orders.map((order: Order) => {
             return order.symbol;
@@ -110,7 +110,7 @@ export class OrderList {
         this.orderRows(orders);
     }
 
-    orderRows(orders: Order[], options?: any) {
+    private orderRows(orders: Order[], options?: any) {
 
         const tbody = this.container.self.querySelector('tbody') as HTMLTableSectionElement;
         tbody.innerHTML = '';
@@ -136,7 +136,7 @@ export class OrderList {
         });
     }
 
-    createRow() {
+    private createRow() {
         var new_row = RowFactory.build('orderdisplay') as HTMLTableRowElement;
         new_row.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -148,7 +148,7 @@ export class OrderList {
         return new_row;
     }
 
-    cancelDialog(cell: HTMLTableCellElement): void {
+    private cancelDialog(cell: HTMLTableCellElement): void {
         cell.style.position = 'relative';
         const label = document.createElement('label') as HTMLLabelElement;
         label.id = 'orderlist-check-cancel';
@@ -172,7 +172,7 @@ export class OrderList {
         cell.appendChild(panel);
     }
 
-    handleRowClick(clicked: HTMLElement, parent: HTMLTableRowElement) {
+    private handleRowClick(clicked: HTMLElement, parent: HTMLTableRowElement) {
         if (clicked?.id === 'orderlist-check-cancel')
             (parent.querySelector('div') as HTMLDivElement).style.display = 'flex';
         else if (clicked?.id === 'orderlist-confirm-cancel')

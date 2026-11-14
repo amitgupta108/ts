@@ -25,6 +25,14 @@ export class TPWebApp {
         }
     }
 
+    expiries(): void {
+        if (!this.profile) {
+            console.error("No profile found, cannot start session");
+            return;
+        }
+        this.serverRef?.expiries();
+    }
+
     history(requests: HistoryRequest[]) {
         if (!this.profile) {
             console.error("No profile found, cannot start session");

@@ -34,7 +34,7 @@ export class Positions implements UIComponent {
         this.setupListnersEx();
     }
 
-    header() {
+    private header() {
         const thead = document.createElement("thead");
         const header_row = document.createElement("tr");
 
@@ -59,7 +59,7 @@ export class Positions implements UIComponent {
         return thead;
     }
 
-    footer() {
+    private footer() {
         const tfoot = document.createElement("tfoot");
         const footer_row = document.createElement("tr");
         tfoot.appendChild(footer_row);
@@ -88,7 +88,7 @@ export class Positions implements UIComponent {
         return tfoot;
     }
 
-    setupListnersEx() {
+    private setupListnersEx() {
         Eventer.addEventListener('quote', (e: Event) => {
             const q = e as CustomEvent<Quote>;
             const quote = q.detail;
@@ -109,7 +109,7 @@ export class Positions implements UIComponent {
         });
     }
 
-    setupListeners() {
+    private setupListeners() {
         const pos_exit_btn = this.container.self.querySelector('#pos-exit-btn') as HTMLButtonElement;
         const tbody = this.container.self.querySelector('tbody') as HTMLTableSectionElement;
 
@@ -140,7 +140,7 @@ export class Positions implements UIComponent {
         }, true);
     }
 
-    handleOrder(order: Order) {
+    private handleOrder(order: Order) {
         const symbol = order.symbol;
         let position = this.positions.get(symbol);
         if (!position) {
@@ -152,7 +152,7 @@ export class Positions implements UIComponent {
         this.updateTotals({});
     }
 
-    updateTotals(options: any) {
+    private updateTotals(options: any) {
         let booked = 0;
         let open = 0;
         Array.from(this.positions.values()).forEach((p: Position) => {

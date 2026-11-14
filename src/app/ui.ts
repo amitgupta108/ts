@@ -78,13 +78,7 @@ export class UIApp {
     }
 
     start() {
-        const history_requests = this.historyRequests([
-            this.profile!.stockCode + this.profile!.fExpiry + 'FUT',
-            this.profile!.stockCode,
-            'INDVIX'
-        ]);
-
-        this.parent.history(history_requests);
+        this.requestInitialHistory();
         this.parent.start();
     }
 
@@ -92,7 +86,7 @@ export class UIApp {
         this.parent.submitOrders(orders);
     }
 
-    loadStrategyChart() {
+    private loadStrategyChart() {
         this.layout.getChartGroup().switchTabs('Chart2');
         const expiry = this.layout.getOCGroup().getActiveTabLabel()
 
@@ -103,34 +97,6 @@ export class UIApp {
 
         const hist_requests = this.historyRequests(symbols);
         this.parent.history(hist_requests);
-    }
-
-    chartRequests(symbols: string[]) {
-        const requests: ChartRequest[] = [];
-
-        symbols.forEach((symbol, i) => {
-            requests.push({
-                symbol: symbol as string, visible: true, paneIndex: 0 as number,
-                priceScaleId: ((i + 1) % 2) == 0 ? 'left' : 'right' as PriceScaleId
-            });
-        });
-        return requests;
-    }
-
-    historyRequests(symbols: string[]) {
-        const req: any = {
-            stockCode: this.profile!.stockCode,
-            startTime: this.profile!.lookbackstart,
-            endTime: this.profile!.lookbackend,
-            fExpiry: this.profile!.fExpiry,
-            interval: '5minute'
-        };
-        const requests: HistoryRequest[] = [];
-
-        for (const symbol of symbols) {
-            requests.push({ ...req, symbol: symbol as string });
-        }
-        return requests;
     }
 
     newOrder(symbol: string, action: string) {
@@ -154,9 +120,14 @@ export class UIApp {
         if (tg_id === tg_1_id) {
             const clicked = event.target as HTMLButtonElement;
             if (clicked.innerText.toUpperCase() === 'C')
-                this.loadStrategyChart();
+                this.requestInitialHistory();
             else if (clicked.innerText === '>')
                 this.newFloatingChart();
+        }
+        else if (tg_id === tg_2_id) {
+            const clicked = event.target as HTMLButtonElement;
+            if (clicked.innerText.toUpperCase() === 'C')
+                this.requestExpiries();
         }
         else if (tg_id === tg_3_id) {
             const clicked = event.target as HTMLButtonElement;
@@ -204,11 +175,52 @@ export class UIApp {
         this.parent.connect(this.profile!);
     }
 
-    newFloatingChart() {
+    private newFloatingChart() {
         this.floater_chart = this.layout.newFloater('floating-chart-pane',
             { top: 60, left: 40, width: 800, height: 600, isResizable: true, isDraggable: true });
         this.floater_chart.addComponent(new TVChart('big-chart', this), 'Floating Chart');
         this.floater_chart.init();
         this.floater_chart.display(true);
+    }
+
+    private chartRequests(symbols: string[]) {
+        const requests: ChartRequest[] = [];
+
+        symbols.forEach((symbol, i) => {
+            requests.push({
+                symbol: symbol as string, visible: true, paneIndex: 0 as number,
+                priceScaleId: ((i + 1) % 2) == 0 ? 'left' : 'right' as PriceScaleId
+            });
+        });
+        return requests;
+    }
+
+    private historyRequests(symbols: string[]) {
+        const req: any = {
+            stockCode: this.profile!.stockCode,
+            startTime: this.profile!.lookbackstart,
+            endTime: this.profile!.lookbackend,
+            fExpiry: this.profile!.fExpiry,
+            interval: '5minute'
+        };
+        const requests: HistoryRequest[] = [];
+
+        for (const symbol of symbols) {
+            requests.push({ ...req, symbol: symbol as string });
+        }
+        return requests;
+    }
+
+    private requestInitialHistory() {
+        const history_requests = this.historyRequests([
+            this.profile!.stockCode + this.profile!.fExpiry + 'FUT',
+            this.profile!.stockCode,
+            'INDVIX'
+        ]);
+        this.parent.history(history_requests);
+    }
+
+    private requestExpiries() {
+        this.parent.expiries();
     }
 }

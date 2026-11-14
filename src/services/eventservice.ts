@@ -25,15 +25,15 @@ class EventService extends EventTarget {
             this.emitIsConnected(data);
     }
 
-    emitOrder(order: any) {
+    private emitOrder(order: any) {
         this.dispatchEvent(new CustomEvent('order', { detail: order }));
     }
 
-    emitOrderbook(orders: any[]) {
+    private emitOrderbook(orders: any[]) {
         this.dispatchEvent(new CustomEvent('orderbook', { detail: orders }));
     }
 
-    emitQuote(q: Quote) {
+    private emitQuote(q: Quote) {
 
         if (!q || !q.symbol)
             return
@@ -48,20 +48,20 @@ class EventService extends EventTarget {
         }
     }
 
-    emitHistory(data: any) {
+    private emitHistory(data: any) {
         const qs = this.initialSeriesData(data.qA);
         this.dispatchEvent(new CustomEvent(`${data.symbol}_history`, { detail: { symbol: data.symbol, qs: qs } }));
     }
 
-    emitHeartbeat(data: any) {
+    private emitHeartbeat(data: any) {
         this.dispatchEvent(new CustomEvent('heartbeat', { detail: data }));
     }
 
-    emitIsConnected(data: any) {
+    private emitIsConnected(data: any) {
         this.dispatchEvent(new CustomEvent('isConnected', { detail: data }));
     }
 
-    initialSeriesData(qA: any[]): OHLC[] {
+    private initialSeriesData(qA: any[]): OHLC[] {
 
         return qA?.filter((e) => {
             return !(e.datetime.includes('9:00') || e.datetime.includes('9:05') || e.datetime.includes('9:10'))

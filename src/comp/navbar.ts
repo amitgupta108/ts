@@ -18,7 +18,7 @@ export class NavBar {
         this.scaffold();
     }
 
-    scaffold() {
+    private scaffold() {
         const btn_set_1_div = document.createElement('div');
         btn_set_1_div.classList.add('navbar-btn-set');
 
@@ -64,7 +64,7 @@ export class NavBar {
         this.labels = Array.from(ticker.getElementsByTagName('label'));
     }
 
-    itemSet(controls: { key: string, type: string, text: string }[]): HTMLElement[] {
+    private itemSet(controls: { key: string, type: string, text: string }[]): HTMLElement[] {
         const item_set: Array<HTMLElement> = [];
 
         for (const control of controls) {
@@ -115,7 +115,7 @@ export class NavBar {
         this.setupListenersEx();
     }
 
-    setupListenersEx() {
+    private setupListenersEx() {
         Eventer.addEventListener('heartbeat', (state: any) => {
             const label: HTMLLabelElement = this.labels.find(x => x.id === 'navbar-sconnect-key-lbl')!;
             label.style.color = state?.detail?.connected ? "#4CAF50" : "#f44336";
@@ -138,7 +138,7 @@ export class NavBar {
         });
     }
 
-    onClick(e: Event, btn: HTMLButtonElement) {
+    private onClick(e: Event, btn: HTMLButtonElement) {
         if (btn.id === "navbar-connect-btn") {
             this.onClickConnect();
         } else if (btn.id === "navbar-start-btn") {
@@ -148,15 +148,15 @@ export class NavBar {
         }
     }
 
-    onClickConnect() {
+    private onClickConnect() {
         this.parent.connect();
     }
 
-    onClickStart() {
+    private onClickStart() {
         this.parent.start();
     }
 
-    onClickExit() {
+    private onClickExit() {
         this.parent.exit();
     }
 
@@ -164,7 +164,7 @@ export class NavBar {
         this.btns.find(x => x.id == name)!.disabled = false;
     }
 
-    disableButton(name: string) {
+    private disableButton(name: string) {
         this.btns.find(x => x.id == name)!.disabled = true;
     }
 
