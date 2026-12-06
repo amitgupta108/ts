@@ -23,7 +23,7 @@ export class ServerInterface {
             this.profile = profile;
             this.socket = io(host, {
                 auth: {
-                    token: this.profile.appid,
+                    appid: this.profile.appid,
                     mode: this.profile.mode
                 },
                 transports: ["websocket"],
@@ -71,8 +71,8 @@ export class ServerInterface {
                 Eventer.eventDispatch('isConnected', { connected: this.isConnected() });
             });
 
-            this.socket?.on("history", (data: any) => {
-                Eventer.eventDispatch("history", data);
+            this.socket?.on("historyv2", (data: any) => {
+                Eventer.eventDispatch("historyv2", data);
             });
 
             this.socket?.on("quote", (q: any) => {
@@ -117,14 +117,6 @@ export class ServerInterface {
         }
     }
 
-    expiries(): void {
-        this.emit('expiries', this.profile?.stockCode);
-    }
-
-    history(requests: HistoryRequest[]): void {
-        this.emit('history', requests);
-    }
-
     start() {
         this.emit('startv2', {
             simStartTime: this.profile?.simStartTime,
@@ -132,6 +124,22 @@ export class ServerInterface {
             fExpiry: this.profile?.fExpiry,
             oExpiries: this.profile?.oExpiries,
         });
+    }
+
+    expiries(): void {
+        this.emit('expiries', this.profile?.stockCode);
+    }
+
+    history(request: any): void {
+        this.emit('historyv2', request);
+    }
+
+    subscribe(symbols: string[]) {
+        this.emit('subscribev2', symbols);
+    }
+
+    unsubscribe(symbols: string[]) {
+        this.emit('unsubscribev2', symbols);
     }
 
     submitOrders(orders: Order[]) {

@@ -13,7 +13,7 @@ export class NavBar {
         this.parent = parent;
         this.self = document.getElementById(id) as HTMLDivElement;
         const appHeading = document.createElement('h2');
-        appHeading.textContent = "Trading App";
+        appHeading.textContent = "TradezY";
         this.self.appendChild(appHeading);
         this.scaffold();
     }

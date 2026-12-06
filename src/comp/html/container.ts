@@ -1,10 +1,35 @@
 import type { Container } from '../../utils/interfaces.js'
+import { AppEvent } from '../../utils/event.js';
 
-export class HTMLContainer implements Container {
+export class HTMLContainer extends EventTarget implements Container {
+
+    static instances = new Map<string, HTMLContainer>();
+
+    static getInstance(id: string): HTMLContainer {
+        let c = HTMLContainer.instances.get(id);
+        if (!c) {
+            c = new HTMLContainer(id);
+            this.instances.set(id, c);
+        }
+        return c;
+    }
+
     self: HTMLDivElement;
-
     constructor(id: string) {
-        this.self = document.getElementById(id) as HTMLDivElement ?? document.createElement("div");
-        this.self.id = id;
+        super();
+        if (this.constructor.name !== 'HTMLContainer') {
+            throw new Error("HTMLContainer cannot be instantiated directly");
+        }
+        let div = document.getElementById(id) as HTMLDivElement;
+        if (!div) {
+            div = document.createElement("div") as HTMLDivElement;
+            div.id = id;
+            document.body.appendChild(div);
+        }
+        this.self = div;
+    }
+
+    notifyEvent(event: AppEvent): void {
+        this.dispatchEvent(event as Event);
     }
 }

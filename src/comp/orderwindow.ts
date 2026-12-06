@@ -5,12 +5,11 @@ import { Eventer } from "../services/eventservice.js";
 import { FloaterDefault, LOT_SIZE, order_template } from "../utils/constants.js";
 import { Floater } from "./html/floater.js";
 
-//const sound_order_submit = new Audio("../assets/order_submit.wav");
-
 export class OrderWindow extends Floater {
     parent: UIApp;
-    inprocess_orders: Order[] = [];
-    err_validate: boolean = false;
+    private inprocess_orders?: Order[];
+    private err_validate: boolean = false;
+    private sound = new Audio('dist/assets/ordersubmit.wav');
 
     constructor(id: string, parent: UIApp) {
         super(id, FloaterDefault);
@@ -59,12 +58,12 @@ export class OrderWindow extends Floater {
     private setupListners() {
         (this.self.querySelector('#ow-submit-btn') as HTMLButtonElement).addEventListener('click', (e) => {
             e.stopPropagation();
-            this.submitOrder();
+            this.submitOrder(e);
         });
 
         (this.self.querySelector('#ow-validate-btn') as HTMLButtonElement).addEventListener('click', (e) => {
             e.stopPropagation();
-            this.validateOrder();
+            this.validateOrder(e);
         });
 
         (this.self.querySelector('#ow-cancel-btn') as HTMLButtonElement).addEventListener('click', (e) => {
@@ -107,8 +106,8 @@ export class OrderWindow extends Floater {
         const clicked = e.target as HTMLElement;
         const parent = e.currentTarget as HTMLTableRowElement;
 
-        if (clicked.id === 'ow-order-type')
-            this.flipOrderType(clicked, parent);
+        if (clicked.id === 'ow-order-type-lb')
+            this.changeOrderType(clicked, parent);
         else if (clicked.id === 'ow-action-btn')
             this.flipOrderAction(clicked as HTMLButtonElement, parent);
         else if (clicked.id === 'ow-row-rm-btn')
@@ -118,11 +117,6 @@ export class OrderWindow extends Floater {
     private handleRowChange(e: Event) {
         const clicked = e.target as HTMLElement;
         const parent = e.currentTarget as HTMLTableRowElement;
-
-        if (clicked.id === 'ow-order-type')
-            this.flipOrderType(clicked, parent);
-        else if (clicked.id === 'ow-action-btn')
-            this.flipOrderAction(clicked as HTMLButtonElement, parent);
     }
 
     private handleQuote(q: Quote) {
@@ -142,12 +136,25 @@ export class OrderWindow extends Floater {
         });
     }
 
-    private flipOrderType(clicked: HTMLElement, parent: HTMLTableRowElement) {
-        clicked.textContent = (clicked.textContent === ORDERTYPE.LIMIT ? ORDERTYPE.MARKET : ORDERTYPE.LIMIT);
-        const limitp = parent.querySelector('#ow-lmtp-input') as HTMLInputElement;
-        limitp.disabled = (clicked.textContent === ORDERTYPE.MARKET);
-        if (clicked.textContent === ORDERTYPE.MARKET)
-            limitp.value = "";
+    private changeOrderType(clicked: HTMLElement, parent: HTMLTableRowElement) {
+        (this.self.querySelector('#ow-submit-btn') as HTMLButtonElement).disabled = true;
+        const ordertypes = [ORDERTYPE.MARKET, ORDERTYPE.LIMIT, ORDERTYPE.SLMKT, ORDERTYPE.SLLMT];
+        const idx = ordertypes.indexOf(clicked.textContent as ORDERTYPE);
+        const nIdx = idx + 1 === ordertypes.length ? 0 : idx + 1;
+        clicked.textContent = ordertypes[nIdx] as ORDERTYPE;
+
+        const lmt_price_tb = parent.querySelector('#ow-lmt-price-tb') as HTMLInputElement;
+        lmt_price_tb.disabled = clicked.textContent?.includes('MKT');
+        if (lmt_price_tb.disabled)
+            lmt_price_tb.value = "";
+
+        const trg_price_tb = parent.querySelector('#ow-trg-price-tb') as HTMLInputElement;
+        trg_price_tb.disabled = !clicked.textContent?.includes('SL');
+        if (trg_price_tb.disabled)
+            trg_price_tb.value = "";
+
+        const auto_sl_cb = parent.querySelector('#ow-auto-sl-cb') as HTMLInputElement;
+        auto_sl_cb.disabled = clicked.textContent?.includes('SL');
     }
 
     private flipOrderAction(clicked: HTMLButtonElement, orderRow: HTMLTableRowElement) {
@@ -184,11 +191,10 @@ export class OrderWindow extends Floater {
         this.show();
     }
 
-    private getOrderTemplate(symbol: string, action: ORDERACTION) {
-        const order = structuredClone(order_template);
+    private getOrderTemplate(symbol: string, action: ORDERACTION): Order {
+        const order = structuredClone(order_template) as any
         order.appid = this.parent.getProfileProperty('appid') as string;
         order.stockCode = this.parent.getProfileProperty('stockCode') as string;
-        order.ordertype = ORDERTYPE.MARKET
         order.symbol = symbol;
         order.action = action;
 
@@ -228,13 +234,12 @@ export class OrderWindow extends Floater {
         this.err_validate = false;
     }
 
-    private validateOrder() {
+    private validateOrder(e: Event) {
         const rows = this.getOrderRows();
         this.err_validate = false;
-        rows.forEach((r) => {
-            r.style.border = "";
-        });
+
         this.inprocess_orders = rows.map((r) => {
+            r.style.border = 'none';
             const symbol = r.title;
             const action_btn = r.querySelector('#ow-action-btn') as HTMLButtonElement;
             const action = action_btn.innerText as ORDERACTION;
@@ -242,22 +247,66 @@ export class OrderWindow extends Floater {
 
             const selectbox = r.querySelector('#ow-lot-select') as HTMLSelectElement;
             order.quantity = Number(selectbox.value) * (LOT_SIZE[this.parent.getProfileProperty('stockCode') as keyof typeof LOT_SIZE] ?? 0);
-            const pricetype = r.querySelector('#ow-order-type') as HTMLElement;
-            order.ordertype = pricetype.innerText as ORDERTYPE;
+            order.ordertype = r.querySelector('#ow-order-type')!.textContent as ORDERTYPE;
+            order.autosl = (r.querySelector('#ow-auto-sl-cb') as HTMLInputElement).checked;
 
-            if (symbol.length < 1 || action.length < 1 || order.quantity < 1) {
-                r.style.border = "1px solid red";
+            const lmt_price_tb = r.querySelector('#ow-lmt_price_tb') as HTMLInputElement;
+            const trg_price_tb = r.querySelector('#ow-trg_price_tb') as HTMLInputElement;
+            const cur_price = Number(r.querySelector('#ow-price')!.textContent);
+
+            if (lmt_price_tb.disabled === false && !this.isPositiveNumber(lmt_price_tb.value)) {
+                lmt_price_tb.style.border = '1px solid red';
+                this.err_validate = true;
+            }
+            else {
+                order.lmt_price = Number(lmt_price_tb.value);
+                lmt_price_tb.style.border = 'none';
+            }
+
+            if (trg_price_tb.disabled === false && !this.isPositiveNumber(trg_price_tb.value)) {
+                trg_price_tb.style.border = '1px solid red';
+                this.err_validate = true;
+            }
+            else {
+                order.trg_price = Number(trg_price_tb.value);
+                trg_price_tb.style.border = 'none';
+            }
+            if (order.isModify && !order.orderid) {
+                r.style.border = '1px solid red';
                 this.err_validate = true;
             }
 
-            const lmtp_display = r.querySelector('#ow-lmtp-input') as HTMLInputElement;
-            if (order.ordertype === ORDERTYPE.LIMIT) {
-                if (lmtp_display.value === '') {
-                    lmtp_display.style.border = '1px solid red';
-                    this.err_validate = true;
+            if (this.err_validate === false) {
+                if (order.ordertype === ORDERTYPE.LIMIT) {
+                    if (order.action === ORDERACTION.BUY && Number(order.lmt_price) >= cur_price)
+                        this.err_validate = true;
+                    else if (order.action === ORDERACTION.SELL && Number(order.lmt_price) <= cur_price)
+                        this.err_validate = true;
                 }
-                else {
-                    order.price = Number(lmtp_display.value);
+
+                if (order.ordertype.includes('SL')) {
+                    if (order.action === ORDERACTION.BUY && Number(order.trg_price) <= cur_price)
+                        this.err_validate = true;
+                    else if (order.action === ORDERACTION.SELL && Number(order.trg_price) >= cur_price)
+                        this.err_validate = true;
+                }
+
+                if (order.ordertype === ORDERTYPE.SLLMT) {
+                    if (order.action === ORDERACTION.BUY && Number(order.lmt_price) <= Number(order.trg_price))
+                        this.err_validate = true;
+                    else if (order.action === ORDERACTION.SELL && Number(order.lmt_price) >= Number(order.trg_price))
+                        this.err_validate = true;
+                }
+
+                if (order.autosl && (order.ordertype === ORDERTYPE.MARKET || order.ordertype === ORDERTYPE.LIMIT)) {
+                    if (!this.isPositiveNumber(trg_price_tb.value)) {
+                        this.err_validate = true;
+                        trg_price_tb.style.border = '1px solid red';
+                    }
+                    else {
+                        order.trg_price = Number(trg_price_tb.value);
+                        trg_price_tb.style.border = 'none';
+                    }
                 }
             }
             return order;
@@ -265,12 +314,18 @@ export class OrderWindow extends Floater {
         (this.self.querySelector('#ow-submit-btn') as HTMLButtonElement).disabled = this.err_validate;
     }
 
-    private submitOrder() {
+    private submitOrder(e: Event) {
         if (!this.err_validate) {
-            this.parent.submitOrders(this.inprocess_orders);
+            this.parent.submitOrders(this.inprocess_orders!);
 
-            //sound_order_submit.play();
+            this.sound.play();
             this.hide();
         }
+    }
+
+    private isPositiveNumber(value: string | number) {
+        if (typeof value === "number") return Number.isFinite(value) && value > 0;
+        if (typeof value !== "string" || value.trim() === "") return false;
+        return Number.isFinite(Number(value)) && Number(value) > 0;
     }
 }

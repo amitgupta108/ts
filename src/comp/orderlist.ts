@@ -3,16 +3,18 @@ import { Eventer } from "../services/eventservice.js";
 import { RowFactory } from "../utils/factory.js";
 import { ORDERSTATE, ORDERACTION, type Order } from "../utils/types.js";
 import { HTMLContainer } from "../comp/html/container.js";
+import type { UIComponent } from "../utils/interfaces.js";
 
-export class OrderList {
+export class OrderList implements UIComponent {
+    name: string;
     container: HTMLContainer;
     parent: UIApp;
-    orders: Order[];
+    orders: Order[] = [];
 
-    constructor(id: string, parent: UIApp) {
-        this.container = new HTMLContainer(id);
+    constructor(name: string, id: string, parent: UIApp) {
+        this.container = HTMLContainer.getInstance(id);
+        this.name = name;
         this.parent = parent;
-        this.orders = [];
     }
 
     init() {
@@ -23,6 +25,10 @@ export class OrderList {
 
         this.container.self.appendChild(table);
         this.setupListenersEx();
+    }
+
+    handleContainerEvents(event: Event): void {
+
     }
 
     private header() {
@@ -121,12 +127,12 @@ export class OrderList {
 
             const cells = Array.from(new_row.children) as HTMLTableCellElement[];
             cells[0]!.textContent = Eventer.getScrip(order.symbol).name ?? '';
-            const time = order.executiontime ?? order.submittime;
+            const time = order.exec_t ?? order.submit_t;
             cells[1]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
             cells[2]!.textContent = order.action;
             cells[3]!.textContent = String(order.filled_q); // + '/' + order.quantity;
             cells[4]!.textContent = order.ordertype.slice(0, 1).toUpperCase();
-            cells[6]!.textContent = (order.state === ORDERSTATE.OPENED ? order.price :
+            cells[6]!.textContent = (order.state === ORDERSTATE.OPENED ? order.lmt_price :
                 order.state === ORDERSTATE.CANCELLED ? 0 : order.pricedAt)?.toFixed(2) ?? '';
             cells[7]!.textContent = order.state.slice(0, 1).toUpperCase();
             if (order.state === ORDERSTATE.OPENED)

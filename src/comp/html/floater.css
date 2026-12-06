@@ -8,9 +8,9 @@ body.is-dragging * {
 .floater-window {
     position: absolute;
     top: 60px;
-    left: 425px;
-    width: 400px;
-    min-width: 400px;
+    left: 450px;
+    width: 450px;
+    min-width: 450px;
     background-color: var(--body-background);
     border-radius: 7px;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);

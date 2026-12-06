@@ -1,89 +1,157 @@
 import { TPWebApp } from './app.js';
 import { NavBar } from '../comp/navbar.js';
-import { HistoryChart, StrategyChart } from '../entity/chart.js';
 import { OptionChain } from '../entity/optionchain.js';
 import { OrderWindow } from '../comp/orderwindow.js';
 import { Layout } from "./layout.js";
 import { Positions } from '../comp/positions.js';
 import { Floater } from '../comp/html/floater.js';
-import { FloaterDefault, tg_1_id, tg_2_id, tg_3_id } from '../utils/constants.js';
+import { tg_1_id, tg_2_id, tg_3_id } from '../utils/constants.js';
 
-import type { AppProfile, ChartRequest, HistoryRequest, ORDERACTION, Order } from '../utils/types.js';
-import type { PriceScaleId } from "openalgo-charts"
+import type { AppProfile, ChartRequest, ORDERACTION, Order } from '../utils/types.js';
 import { OrderList } from '../comp/orderlist.js';
+
 import { TVChart } from '../entity/tvchart.js';
+import type { UIComponent } from '../utils/interfaces.js';
 
 export class UIApp {
     parent: TPWebApp;
     profile?: AppProfile;
     navbar: NavBar;
     layout: Layout;
-    futures_chart?: HistoryChart;
-    options_chart?: StrategyChart;
+    tg_1_components: UIComponent[] = [];
+    tg_2_components: UIComponent[] = [];
+    tg_3_components: UIComponent[] = [];
     floater_chart?: Floater;
-    c_optionchain?: OptionChain;
-    n_optionchain?: OptionChain;
-    order_dialog?: OrderWindow;
-    positions?: Positions;
-    orderlist?: OrderList;
+    order_window?: OrderWindow;
     apploaded: boolean = false;
 
     constructor(parent: TPWebApp) {
         this.parent = parent;
-        this.layout = new Layout(this);
+        this.layout = new Layout([tg_1_id, tg_2_id, tg_3_id], this);
         this.navbar = new NavBar('nav-bar', this);
     }
 
     init(profile: AppProfile, isConnected: boolean) {
-
         if (this.apploaded)
             return;
 
         this.profile = profile;
         this.navbar.init(profile);
-        this.layout.init(profile);
-
         this.navbar.connected(isConnected);
-        this.futures_chart = new HistoryChart(this.layout.getChartGroup().getContentPane('Chart1')!);
-        this.options_chart = new StrategyChart(this.layout.getChartGroup().getContentPane('Chart2')!);
 
-        const chart_reqs: ChartRequest[] = [
-            { symbol: this.profile!.stockCode + this.profile!.fExpiry + 'FUT', priceScaleId: "right", paneIndex: 0, visible: true },
-            { symbol: this.profile!.stockCode, priceScaleId: "right", paneIndex: 1, visible: true },
-            { symbol: 'INDVIX', priceScaleId: "left", paneIndex: 0, visible: true }
-        ];
+        const tg_1_tabs = ["Chart1", "Chart2"];
+        const tg_2_tabs = profile.oExpiries!;
+        const tg_3_tabs = ["Positions", "Orderbook", "NetPosition"];
+        this.layout.init(profile, [tg_1_tabs, tg_2_tabs, tg_3_tabs]);
+        this.tg1_load(tg_1_tabs);
+        //this.tg2_load();
+        //this.tg3_load();
 
-        this.futures_chart?.load(chart_reqs);
-
-        const expiry1 = this.profile!.oExpiries![0]! as string;
-        const expiry2 = this.profile!.oExpiries?.at(1) as string;
-
-        this.c_optionchain = new OptionChain('current', expiry1, `${tg_2_id}_${expiry1}_content`, this);
-        this.c_optionchain.init();
-        if (expiry2) {
-            this.n_optionchain = new OptionChain('next', expiry2, `${tg_2_id}_${expiry2}_content`, this);
-            this.n_optionchain.init();
-        }
-
-        this.order_dialog = new OrderWindow('order-window', this);
-        this.order_dialog?.init();
-
-        this.positions = new Positions(`${tg_3_id}_Positions_content`, this);
-        this.positions.init();
-
-        this.orderlist = new OrderList(`${tg_3_id}_Orderbook_content`, this);
-        this.orderlist.init();
+        this.order_window = new OrderWindow('order-window', this);
+        this.order_window.init();
 
         this.apploaded = true;
     }
 
-    start() {
-        this.requestInitialHistory();
-        this.parent.start();
+    connect() {
+        this.parent.connect(this.profile!);
+    }
+
+    private tg1_load(labels: string[]) {
+        const tg1_tab1 = new TVChart(`${tg_1_id}_${labels[0]}_content`, this);
+        this.tg_1_components.push(tg1_tab1);
+        tg1_tab1.init();
+    }
+
+    private tg2_load(labels: string[]) {
+        const tg2_tab1 = new OptionChain('current', labels[0]!, `${tg_2_id}_${labels[0]}_content`, this);
+        this.tg_2_components.push(tg2_tab1);
+        tg2_tab1.init();
+
+        if (labels[1]) {
+            const tg2_tab2 = new OptionChain('next', labels[1], `${tg_2_id}_${labels[1]}_content`, this);
+            this.tg_2_components.push(tg2_tab2)
+            tg2_tab2.init();
+        }
+    }
+
+    private tg3_load(labels: string[]) {
+        const tg3_tab1 = new Positions(`${tg_3_id}_${labels[0]}_content`, this);
+        this.tg_3_components.push(tg3_tab1);
+        tg3_tab1.init();
+
+        const tg3_tab2 = new OrderList('ORDERLIST', `${tg_3_id}_${labels[1]}_content`, this);
+        this.tg_3_components.push(tg3_tab2);
+        tg3_tab2.init();
+    }
+
+    getProfileProperty(property: "stockCode" | "fExpiry" | "appid"): number | string | undefined | string[] {
+        return this.profile?.[property];
+    }
+
+    requestHistory(symbols: string[]) {
+        const req: any = {
+            startTime: this.profile!.lookbackstart,
+            endTime: this.profile!.lookbackend,
+            interval: '5minute'
+        };
+        this.parent.history({ ...req, symbols: symbols });
+    }
+
+    subscribeSymbols(symbols: string[]) {
+        this.parent.subscribe(symbols);
+    }
+
+    newOrder(symbol: string, action: string) {
+        this.order_window?.newOrder(symbol, action as ORDERACTION);
+    }
+
+    newOrderMulti(symbol: string, action: ORDERACTION, quantity: number) {
+        this.order_window?.createOrder(symbol, action, quantity);
+        (document.getElementById('order-window') as HTMLDivElement).style.display = 'none';
     }
 
     submitOrders(orders: Order[]) {
         this.parent.submitOrders(orders);
+    }
+
+    orderbook() {
+        this.layout.getPositionsGroup().switchTabs('Orderbook');
+        this.parent.orderbook();
+    }
+
+    cancelOrder(orderid: string) {
+        this.parent.cancelOrder(orderid);
+    }
+
+    newFloatingChart() {
+        this.floater_chart = this.layout.newFloater('floating-chart-pane',
+            { top: 60, left: 40, width: 800, height: 600, isResizable: true, isDraggable: true });
+        this.floater_chart.addComponent(new TVChart('big-chart', this), 'Floating Chart');
+        this.floater_chart.init();
+        this.floater_chart.display(true);
+    }
+
+    exit() {
+        this.parent.exit();
+    }
+    /*------------------------------------------------------------------------------------------------------------------------------------*/
+    start() {
+        const symbols: string[] = [
+            this.profile!.stockCode + this.profile!.fExpiry + 'FUT',
+            'NIFTY',
+            'VIX'
+        ];
+        this.requestHistory(symbols);
+        //this.parent.start();
+    }
+
+    showOrderWindow() {
+        this.order_window?.show();
+    }
+
+    hideOrderWindow() {
+        this.order_window?.hide();
     }
 
     private loadStrategyChart() {
@@ -91,36 +159,16 @@ export class UIApp {
         const expiry = this.layout.getOCGroup().getActiveTabLabel()
 
         const symbols: string[] = OptionChain.optionChains.get(expiry)!.getHighlightedRowSymbols();
-
         const requests = this.chartRequests(symbols);
-        this.options_chart?.load(requests);
-
-        const hist_requests = this.historyRequests(symbols);
-        this.parent.history(hist_requests);
-    }
-
-    newOrder(symbol: string, action: string) {
-        this.order_dialog?.newOrder(symbol, action as ORDERACTION);
-    }
-
-    newOrderMulti(symbol: string, action: ORDERACTION, quantity: number) {
-        this.order_dialog?.createOrder(symbol, action, quantity);
-        (document.getElementById('order-window') as HTMLDivElement).style.display = 'none';
-    }
-
-    showOrderWindow() {
-        this.order_dialog?.show();
-    }
-
-    hideOrderWindow() {
-        this.order_dialog?.hide();
+        //this.options_chart?.load(requests);
+        this.requestHistory(symbols);
     }
 
     notifyEvent(event: Event, tg_id: string) {
         if (tg_id === tg_1_id) {
             const clicked = event.target as HTMLButtonElement;
             if (clicked.innerText.toUpperCase() === 'C')
-                this.requestInitialHistory();
+                this.requestHistory([this.profile!.stockCode + this.profile!.fExpiry + 'FUT']);
             else if (clicked.innerText === '>')
                 this.newFloatingChart();
         }
@@ -138,7 +186,6 @@ export class UIApp {
 
     notifyServerEvent(e: { name: string, detail: string }) {
 
-
     }
 
     isBasketEnabled() {
@@ -149,38 +196,9 @@ export class UIApp {
         this.layout.getOCGroup().disableBasketToggle(flag);
     }
 
-    getProfileProperty(property: "stockCode" | "fExpiry" | "appid"): number | string | undefined | string[] {
-        return this.profile?.[property];
-    }
-
-    orderbook() {
-        this.layout.getPositionsGroup().switchTabs('Orderbook');
-        this.parent.orderbook();
-    }
-
     filterOrders(shortname: string) {
-        this.orderlist?.filterOrders(shortname);
+        //this.orderlist?.filterOrders(shortname);
         this.layout.getPositionsGroup().switchTabs('Orderbook');
-    }
-
-    cancelOrder(orderid: string) {
-        this.parent.cancelOrder(orderid);
-    }
-
-    exit() {
-        this.parent.exit();
-    }
-
-    connect() {
-        this.parent.connect(this.profile!);
-    }
-
-    private newFloatingChart() {
-        this.floater_chart = this.layout.newFloater('floating-chart-pane',
-            { top: 60, left: 40, width: 800, height: 600, isResizable: true, isDraggable: true });
-        this.floater_chart.addComponent(new TVChart('big-chart', this), 'Floating Chart');
-        this.floater_chart.init();
-        this.floater_chart.display(true);
     }
 
     private chartRequests(symbols: string[]) {
@@ -189,35 +207,10 @@ export class UIApp {
         symbols.forEach((symbol, i) => {
             requests.push({
                 symbol: symbol as string, visible: true, paneIndex: 0 as number,
-                priceScaleId: ((i + 1) % 2) == 0 ? 'left' : 'right' as PriceScaleId
+                pricescale: ((i + 1) % 2) == 0 ? 'left' : 'right'
             });
         });
         return requests;
-    }
-
-    private historyRequests(symbols: string[]) {
-        const req: any = {
-            stockCode: this.profile!.stockCode,
-            startTime: this.profile!.lookbackstart,
-            endTime: this.profile!.lookbackend,
-            fExpiry: this.profile!.fExpiry,
-            interval: '5minute'
-        };
-        const requests: HistoryRequest[] = [];
-
-        for (const symbol of symbols) {
-            requests.push({ ...req, symbol: symbol as string });
-        }
-        return requests;
-    }
-
-    private requestInitialHistory() {
-        const history_requests = this.historyRequests([
-            this.profile!.stockCode + this.profile!.fExpiry + 'FUT',
-            this.profile!.stockCode,
-            'INDVIX'
-        ]);
-        this.parent.history(history_requests);
     }
 
     private requestExpiries() {

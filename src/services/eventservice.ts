@@ -1,6 +1,4 @@
-import type { Quote, Scrip, OHLC, OptionType, ExQuote } from "../utils/types.js";
-
-const sTVtime = (datetime: string) => Math.round(Date.parse(datetime) / 1000);
+import type { Quote, Scrip, OptionType, ExQuote } from "../utils/types.js";
 
 class EventService extends EventTarget {
     public lastfq?: Quote;
@@ -13,6 +11,8 @@ class EventService extends EventTarget {
     eventDispatch(eventName: string, data: any): void {
         if (eventName === 'quote')
             this.emitQuote(data);
+        else if (eventName === 'historyv2')
+            this.emitHistoryv2(data);
         else if (eventName === 'history')
             this.emitHistory(data);
         else if (eventName === 'order')
@@ -48,9 +48,12 @@ class EventService extends EventTarget {
         }
     }
 
+    private emitHistoryv2(data: any) {
+        this.dispatchEvent(new CustomEvent('historyv2', { detail: data }));
+    }
+
     private emitHistory(data: any) {
-        const qs = this.initialSeriesData(data.qA);
-        this.dispatchEvent(new CustomEvent(`${data.symbol}_history`, { detail: { symbol: data.symbol, qs: qs } }));
+        this.dispatchEvent(new CustomEvent(`${data.symbol}_history`, { detail: data }));
     }
 
     private emitHeartbeat(data: any) {
@@ -59,16 +62,6 @@ class EventService extends EventTarget {
 
     private emitIsConnected(data: any) {
         this.dispatchEvent(new CustomEvent('isConnected', { detail: data }));
-    }
-
-    private initialSeriesData(qA: any[]): OHLC[] {
-
-        return qA?.filter((e) => {
-            return !(e.datetime.includes('9:00') || e.datetime.includes('9:05') || e.datetime.includes('9:10'))
-        }).map((e) => {
-            e.time = sTVtime(e.datetime);
-            return e as OHLC;
-        });
     }
 
     getScrip(symbol: string): Scrip {

@@ -98,7 +98,6 @@ table {
 }
 
 tr {
-    min-height: 26px;
     overflow: hidden;
     display: flex;
     flex-direction: row;
@@ -121,6 +120,7 @@ td {
     display: flex;
     justify-content: center;
     align-items: center;
+    min-height: 26px;
     border: 0.5px solid var(--inside-border);
     font-size: 12px;
     padding: 4px;
@@ -169,7 +169,6 @@ select.sell {
     border: 1px solid var(--color-sell);
 }
 
-
 label {
     color: var(--element-forecolor);
     font-size: 13px;
@@ -177,6 +176,15 @@ label {
     justify-items: center;
     justify-content: center;
     padding: 2px;
+}
+
+checkbox {
+    height: 18px;
+    width: 18px;
+}
+
+input {
+    height: 18px;
 }
 
 .smallbutton {

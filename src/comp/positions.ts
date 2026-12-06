@@ -17,7 +17,7 @@ export class Positions implements UIComponent {
     constructor(id: string, parent: UIApp) {
         this.positions = new Map<string, Position>();
         this.parent = parent;
-        this.container = new HTMLContainer(id);
+        this.container = HTMLContainer.getInstance(id);
         this.pl_fields_ref = new Array(3);
     }
 
@@ -32,6 +32,10 @@ export class Positions implements UIComponent {
         this.container.self.appendChild(table);
         this.setupListeners();
         this.setupListnersEx();
+    }
+
+    handleContainerEvents(event: Event): void {
+        console.log(event);
     }
 
     private header() {

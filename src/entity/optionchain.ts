@@ -24,7 +24,7 @@ export class OptionChain implements UIComponent {
         this.name = name;
         this.expiry = expiry;
         this.parent = parent;
-        this.container = new HTMLContainer(v_oc_id);
+        this.container = HTMLContainer.getInstance(v_oc_id);
         this.interval = STRIKE_SIZE[this.parent.getProfileProperty('stockCode') as keyof typeof STRIKE_SIZE];
 
         OptionChain.optionChains.set(expiry, this);
@@ -45,6 +45,10 @@ export class OptionChain implements UIComponent {
         this.container.self.append(h_call_tbl, h_put_tbl);
 
         this.setupListenersEx();
+    }
+
+    handleContainerEvents(event: Event): void {
+
     }
 
     decorate(symbol: string, decoration: { key: string, value: any }) {

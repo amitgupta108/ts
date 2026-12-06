@@ -12,8 +12,9 @@ export class Authorizer {
             });
             profile = response.ok ? await response.json() : undefined;
             if (profile) {
-                profile.lookbackend = profile.simStartTime ?? Date.now();
-                profile.lookbackstart = profile.lookbackend - 4 * 24 * 60 * 60 * 1000; // 4 days back;
+                profile.lookbackend = (profile.simStartTime ?
+                    new Date(profile.simStartTime).getTime() : Math.round(Date.now() / 1000) * 1000) + 5.5 * 60 * 60 * 1000;
+                profile.lookbackstart = profile.lookbackend - 2 * 24 * 60 * 60 * 1000; // 2 days back;
             }
         } catch (error) {
             throw error;

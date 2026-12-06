@@ -5,16 +5,20 @@ import { EMA } from 'openalgo-charts/indicators';
 import type { Quote, OHLC, ChartRequest } from "../utils/types.js";
 import { Strategy } from "../comp/strategy.js";
 import { Eventer } from "../services/eventservice.js";
+import type { Container, UIComponent } from "../utils/interfaces.js";
+import { HTMLContainer } from "../comp/html/container.js";
 
 const nTVtime = (unixtime: number) => Math.round(unixtime / 1000);
 
-class ChartInstance {
+export class ChartInstance implements UIComponent {
     chart: Chart
     series: Map<string, SeriesApi> = new Map;
+    container: Container;
 
-    constructor(panel: HTMLDivElement) {
+    constructor(containerid: string) {
 
-        this.chart = createChart(panel, {
+        this.container = HTMLContainer.getInstance(containerid);
+        this.chart = createChart(this.container.self, {
             theme: darkTheme, branding: false, canvas: { scales: { fontSize: 12 } },
             navigation: { panEnabled: true, zoomEnabled: true, defaultVisibleBars: 80 }
         });
@@ -29,6 +33,9 @@ class ChartInstance {
         });
     }
 
+    handleContainerEvents(event: Event): void {
+    }
+
     load(requests: ChartRequest[], reuse: boolean = true) {
 
         if (reuse) {
@@ -41,7 +48,7 @@ class ChartInstance {
                 }
                 else {
                     const s = this.chart.addSeries('candlestick', {
-                        priceScaleId: requests[i]!.priceScaleId as PriceScaleId ?? 'right',
+                        priceScaleId: requests[i]!.pricescale as PriceScaleId ?? 'right',
                         paneIndex: requests[i]!.paneIndex as number ?? 0
                     });
                     this.series.set(requests[i]!.symbol, s);
@@ -50,7 +57,7 @@ class ChartInstance {
         } else {
             for (let i = 0; i < requests.length; i++) {
                 const s = this.chart.addSeries('candlestick', {
-                    priceScaleId: requests[i]!.priceScaleId as PriceScaleId ?? 'right',
+                    priceScaleId: requests[i]!.pricescale as PriceScaleId ?? 'right',
                     paneIndex: requests[i]!.paneIndex as number ?? 0
                 });
                 this.series.set(requests[i]!.symbol, s);
@@ -94,8 +101,8 @@ class ChartInstance {
 export class HistoryChart extends ChartInstance {
 
     ema: boolean = true;
-    constructor(panel: HTMLDivElement) {
-        super(panel);
+    constructor(containerid: string) {
+        super(containerid);
     }
 
     load(requests: ChartRequest[], reuse: boolean = true) {
@@ -125,8 +132,8 @@ export class StrategyChart extends HistoryChart {
     strat_series?: SeriesApi;
     hisData: OHLC[][] = [];
 
-    constructor(panel: HTMLDivElement) {
-        super(panel);
+    constructor(containerid: string) {
+        super(containerid);
         this.ema = false;
     }
 

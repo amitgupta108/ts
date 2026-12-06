@@ -25,6 +25,14 @@ export class TPWebApp {
         }
     }
 
+    start() {
+        if (!this.profile) {
+            console.error("No profile found, cannot start session");
+            return;
+        }
+        this.serverRef?.start();
+    }
+
     expiries(): void {
         if (!this.profile) {
             console.error("No profile found, cannot start session");
@@ -33,20 +41,20 @@ export class TPWebApp {
         this.serverRef?.expiries();
     }
 
-    history(requests: HistoryRequest[]) {
+    history(request: any) {
         if (!this.profile) {
             console.error("No profile found, cannot start session");
             return;
         }
-        this.serverRef?.history(requests);
+        this.serverRef?.history(request);
     }
 
-    start() {
-        if (!this.profile) {
-            console.error("No profile found, cannot start session");
-            return;
-        }
-        this.serverRef?.start();
+    subscribe(symbols: string[]) {
+        this.serverRef?.subscribe(symbols);
+    }
+
+    unsubscribe(symbols: string[]) {
+        this.serverRef?.unsubscribe(symbols);
     }
 
     submitOrders(orders: Order[]) {

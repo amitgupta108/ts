@@ -4,4 +4,6 @@ export interface Container {
 
 export interface UIComponent {
     container: Container;
+
+    handleContainerEvents(event: Event): void;
 }

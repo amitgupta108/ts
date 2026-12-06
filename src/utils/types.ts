@@ -1,4 +1,4 @@
-import type { Bar, PriceScaleId } from "openalgo-charts"
+import type { Bar } from "openalgo-charts"
 export interface AppProfile {
     simStartTime: number,
     lookbackstart: number,
@@ -29,16 +29,10 @@ export interface Request {
 }
 
 export interface HistoryRequest extends Request {
+    symbols: string[];
     startTime: number;
     endTime: number;
     interval: string;
-}
-
-export interface ChartRequest {
-    symbol: string;
-    priceScaleId: PriceScaleId;
-    visible: boolean;
-    paneIndex: number;
 }
 
 export const ROWTYPE = {
@@ -77,8 +71,10 @@ export const ORDERACTION = {
 export type ORDERACTION = typeof ORDERACTION[keyof typeof ORDERACTION];
 
 export const ORDERTYPE = {
-    MARKET: 'MARKET',
-    LIMIT: 'LIMIT'
+    MARKET: 'MKT',
+    LIMIT: 'LMT',
+    SLLMT: 'SL-LMT',
+    SLMKT: 'SL-MKT'
 } as const;
 
 export type ORDERTYPE = typeof ORDERTYPE[keyof typeof ORDERTYPE];
@@ -107,11 +103,13 @@ export interface Order {
     pricedAt?: number;
     orderid: string;
     ordertype: ORDERTYPE;
-    price: number;
+    lmt_price?: number;
+    trg_price?: number;
     state: ORDERSTATE;
-    modify?: boolean;
-    submittime?: number,
-    executiontime?: number
+    isModify?: boolean;
+    submit_t?: number;
+    exec_t?: number;
+    autosl?: boolean
 }
 
 export interface OpenPosition {
@@ -133,4 +131,17 @@ export interface FloaterDimension {
     left: number;
     width: number;
     height: number;
+}
+
+export interface ChartRequest {
+    symbol: string;
+    pricescale: string;
+    visible: boolean;
+    paneIndex: number;
+}
+
+export interface ChartLayout {
+    symbol: string,
+    pricescale: string,
+    ema: boolean
 }

@@ -28,6 +28,7 @@
 
 .ow-row {
     position: relative;
+    height: 30px;
 }
 
 .ow-row-hover {
