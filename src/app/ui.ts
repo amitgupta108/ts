@@ -44,7 +44,7 @@ export class UIApp {
         const tg_3_tabs = ["Positions", "Orderbook", "NetPosition"];
         this.layout.init(profile, [tg_1_tabs, tg_2_tabs, tg_3_tabs]);
         this.tg1_load(tg_1_tabs);
-        //this.tg2_load();
+        this.tg2_load(tg_2_tabs);
         //this.tg3_load();
 
         this.order_window = new OrderWindow('order-window', this);
@@ -122,6 +122,10 @@ export class UIApp {
 
     cancelOrder(orderid: string) {
         this.parent.cancelOrder(orderid);
+    }
+
+    requestExpiries() {
+        this.parent.expiries();
     }
 
     newFloatingChart() {
@@ -211,9 +215,5 @@ export class UIApp {
             });
         });
         return requests;
-    }
-
-    private requestExpiries() {
-        this.parent.expiries();
     }
 }

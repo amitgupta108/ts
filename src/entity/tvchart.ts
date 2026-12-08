@@ -87,34 +87,50 @@ export class TVChart implements UIComponent {
     }
 
     handleContainerEvents(event: AppEvent): void {
-        if (event.componentName !== 'charts')
+        if (event.containerid !== this.container.self.id)
             return;
 
-        this.series.forEach((s, k) => {
-            this.self.removeSeries(s.ref);
-            if (s.ema_ref)
-                this.self.removeSeries(s.ema_ref);
+        if (event.targetid === 'run-btn') {
+            this.series.forEach((s, k) => {
+                this.self.removeSeries(s.ref);
+                if (s.ema_ref)
+                    this.self.removeSeries(s.ema_ref);
 
-            this.series.delete(k);
-        });
+                this.series.delete(k);
+            });
+            const layout = this.getChartConfig();
+            this.load(layout);
+        }
+    }
 
+    private getChartConfig(): ChartLayout[][] {
         const stockCode = this.parent.getProfileProperty('stockCode') as string;
-        const symbols = [stockCode, 'VIX', stockCode + this.parent.getProfileProperty('fExpiry')! + 'FUT'];
 
-        if (event.action === 'run-btn') {
-            const layout1: ChartLayout[][] = [[
+        let layout: ChartLayout[][] = [];
+        let symbols: string[] = [];
+
+        if (stockCode === 'CRUDEOIL') {
+            symbols = [stockCode + this.parent.getProfileProperty('fExpiry')! + 'FUT'];
+            layout = [[
+                { symbol: symbols[0]!, pricescale: "right", ema: true }
+            ]] as ChartLayout[][];
+        }
+        else if (stockCode === 'NIFTY') {
+            const symbols = [stockCode, 'VIX', stockCode + this.parent.getProfileProperty('fExpiry')! + 'FUT'];
+            layout = [[
                 { symbol: symbols[0]!, pricescale: "right", ema: true },
                 { symbol: symbols[1]!, pricescale: "left", ema: false }
             ], [
                 { symbol: symbols[2]!, pricescale: "right", ema: true }
-            ]];
-            //this.parent.requestHistory(symbols);
-            this.parent.subscribeSymbols(symbols);
-            this.load(layout1);
+            ]] as ChartLayout[][];
         }
+        this.parent.requestHistory(symbols);
+        this.parent.subscribeSymbols(symbols);
+
+        return layout;
     }
 
-    renderHistory(symbol: string, qA: string[][]) {
+    private renderHistory(symbol: string, qA: string[][]) {
         const s = this.series.get(symbol)!;
         var qs = this.historyData(qA) as any[];
         s.ref.setData(qs);
@@ -122,7 +138,7 @@ export class TVChart implements UIComponent {
             s.ema_ref.setData(qs);
     }
 
-    historyData(qA: string[][]) {
+    private historyData(qA: string[][]) {
         if (qA === undefined || qA === null || qA.length === 0)
             return;
         //var qs = qA.filter((e) => !(e.datetime.includes('9:00') || e.datetime.includes('9:05') || e.datetime.includes('9:10')));
@@ -140,7 +156,7 @@ export class TVChart implements UIComponent {
         return qs;
     }
 
-    renderChart(symbol: string, q: any) {
+    private renderChart(symbol: string, q: any) {
         if (this.series.get(symbol) === undefined)
             return;
 
@@ -162,7 +178,7 @@ export class TVChart implements UIComponent {
         }
     }
 
-    newCandle(q: any, curCandle: any) {
+    private newCandle(q: any, curCandle: any) {
         return {
             time: nTVtime(q.ltt) - (nTVtime(q.ltt) % 300),
             open: (curCandle) ? curCandle.close : q.open ?? q.ltp,
@@ -172,7 +188,7 @@ export class TVChart implements UIComponent {
         };
     }
 
-    updateCandle(q: any, curCandle: any) {
+    private updateCandle(q: any, curCandle: any) {
         curCandle.high = Math.max(q.ltp, curCandle.high);
         curCandle.low = Math.min(q.ltp, curCandle.low);
         curCandle.close = q.ltp;

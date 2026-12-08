@@ -29,7 +29,7 @@ export class HTMLContainer extends EventTarget implements Container {
         this.self = div;
     }
 
-    notifyEvent(event: AppEvent): void {
-        this.dispatchEvent(event as Event);
+    notifyEvent(type: string, targetid: string): void {
+        this.dispatchEvent(new AppEvent(type, this.self.id, targetid));
     }
 }

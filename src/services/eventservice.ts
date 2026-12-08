@@ -19,6 +19,8 @@ class EventService extends EventTarget {
             this.emitOrder(data);
         else if (eventName === 'orderbook')
             this.emitOrderbook(data);
+        else if (eventName === 'expiries')
+            this.emitExpiries(data);
         else if (eventName === 'heartbeat')
             this.emitHeartbeat(data);
         else if (eventName === 'isConnected')
@@ -54,6 +56,10 @@ class EventService extends EventTarget {
 
     private emitHistory(data: any) {
         this.dispatchEvent(new CustomEvent(`${data.symbol}_history`, { detail: data }));
+    }
+
+    private emitExpiries(data: any) {
+        this.dispatchEvent(new CustomEvent('expiries', { detail: data }));
     }
 
     private emitHeartbeat(data: any) {

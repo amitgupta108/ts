@@ -79,6 +79,18 @@ export class ServerInterface {
                 Eventer.eventDispatch("quote", q);
             });
 
+            this.socket?.on("IDX", (q: any) => {
+                Eventer.eventDispatch("quote", q);
+            });
+
+            this.socket?.on("FUT", (q: any) => {
+                Eventer.eventDispatch("quote", q);
+            });
+
+            this.socket?.on("OPT", (q: any) => {
+                Eventer.eventDispatch("quote", q);
+            });
+
             this.socket?.on("order", (exorder: any) => {
                 if (exorder.appid === this.profile?.appid)
                     Eventer.eventDispatch('order', exorder);
@@ -98,9 +110,9 @@ export class ServerInterface {
             });
 
             this.socket?.on("expiries", (expiries: any) => {
-                //Eventer.eventDispatch('expiries', expiries);
-                console.log("expiries " + JSON.stringify(expiries));
+                Eventer.eventDispatch('expiries', expiries);
             });
+
 
             this.socket?.on("stream", (response: string) => {
                 if (response === "paused")

@@ -76,7 +76,7 @@ export class TabGroup {
 		for (let i = 0; i < this.labels.length; i++) {
 			const btn = document.createElement('button');
 			btn.addEventListener('click', (e: MouseEvent) => {
-				this.handleEvent(new AppEvent('tgpanel', this.name, btn.id as string));
+				this.handleEvent(btn.id as string);
 			});
 			btn.textContent = i === 0 ? '>' : i === 1 ? '||' : i === 2 ? '^' : '-';
 			btn.id = i === 0 ? 'run-btn' : i === 1 ? 'stop-btn' : i === 2 ? 'load-btn' : 'other-btn';
@@ -87,9 +87,9 @@ export class TabGroup {
 		this.label_group.appendChild(action_tab);
 	}
 
-	handleEvent(e: AppEvent) {
+	handleEvent(btnid: string) {
 		let c = this.getActiveContainer() as HTMLContainer;
-		c.notifyEvent(e);
+		c.notifyEvent('tgpanel', btnid);
 	}
 
 	getActiveContainer(): HTMLContainer | undefined {

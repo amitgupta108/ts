@@ -1,11 +1,12 @@
 import { Eventer } from '../services/eventservice.js';
-import { type ExQuote, type ORDERACTION } from '../utils/types.js';
 import { RowFactory } from '../utils/factory.js';
 import { OptionGreeks } from '../utils/greeks.js';
 import { UIApp } from '../app/ui.js';
 import { STRIKE_SIZE } from '../utils/constants.js';
-import type { UIComponent } from '../utils/interfaces.js';
 import { HTMLContainer } from "../comp/html/container.js";
+import { AppEvent } from '../utils/event.js';
+import type { UIComponent } from '../utils/interfaces.js';
+import type { ExQuote, ORDERACTION } from '../utils/types.js';
 
 export class OptionChain implements UIComponent {
     static optionChains: Map<string, OptionChain> = new Map();
@@ -31,6 +32,10 @@ export class OptionChain implements UIComponent {
     }
 
     init() {
+        const header = document.createElement('div');
+        header.id = `${this.name}_header`;
+        header.classList.add('oc-header');
+
         const h_call_tbl = document.createElement('table');
         h_call_tbl.classList.add('oc-table');
 
@@ -42,13 +47,9 @@ export class OptionChain implements UIComponent {
             h_call_tbl.append(this.createRow('CE'));
             h_put_tbl.append(this.createRow('PE'));
         }
-        this.container.self.append(h_call_tbl, h_put_tbl);
+        this.container.self.append(header, h_call_tbl, h_put_tbl);
 
         this.setupListenersEx();
-    }
-
-    handleContainerEvents(event: Event): void {
-
     }
 
     decorate(symbol: string, decoration: { key: string, value: any }) {
@@ -59,6 +60,14 @@ export class OptionChain implements UIComponent {
             else if (decoration.key === 'positionsize')
                 this.showOpenPosition(symbol, row, decoration.value);
         }
+    }
+
+    handleContainerEvents(event: AppEvent): void {
+        if (event.containerid !== this.container.self.id)
+            return;
+
+        if (event.targetid === 'run-btn')
+            this.parent.requestExpiries();
     }
 
     private createRow(type: string) {
@@ -82,6 +91,35 @@ export class OptionChain implements UIComponent {
             else if (q.key === 'futures')
                 this.onUQuote(q);
         });
+
+        Eventer.addEventListener('expiries', (event: any) => {
+            const expiries = event.detail.slice(0, 4) as string[];
+            const header = this.container.self.querySelector(`#${this.name}_header`);
+            header!.innerHTML = '';
+
+            for (const expiry of expiries) {
+                const btn = document.createElement('button');
+                btn.innerText = expiry;
+                btn.id = expiry + '-btn';
+                btn.classList.add('barely-raised-btn');
+                btn.addEventListener('click', (e: Event) => {
+                    e.stopPropagation();
+                    this.handleExpirySelect(e);
+                });
+                header!.appendChild(btn);
+            }
+        });
+
+        this.container.addEventListener('tgpanel', (event: Event) => {
+            this.handleContainerEvents(event as AppEvent);
+        });
+    }
+
+    private handleExpirySelect(e: Event) {
+        const btn = e.target as HTMLButtonElement;
+        const expiry = btn.id.replace('-btn', '');
+        this.expiry = expiry;
+        this.container.self.querySelector(`#${this.name}_header`)!.innerHTML = '';
     }
 
     private handleRowEvent(e: Event) {

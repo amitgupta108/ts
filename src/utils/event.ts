@@ -1,10 +1,10 @@
 export class AppEvent extends Event {
-    componentName: string;
-    action: string;
-    constructor(type: string, componentName: string, action: string) {
+    containerid: string;
+    targetid: string;
+    constructor(type: string, containerid: string, targetid: string,) {
         super(type);
-        this.componentName = componentName;
-        this.action = action;
+        this.containerid = containerid;
+        this.targetid = targetid;
     }
 }
 
