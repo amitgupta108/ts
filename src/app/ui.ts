@@ -6,6 +6,7 @@ import { Layout } from "./layout.js";
 import { Positions } from '../comp/positions.js';
 import { Floater } from '../comp/html/floater.js';
 import { tg_1_id, tg_2_id, tg_3_id } from '../utils/constants.js';
+import { EventService } from '../services/eventservice.js';
 
 import type { AppProfile, ChartRequest, ORDERACTION, Order } from '../utils/types.js';
 import { OrderList } from '../comp/orderlist.js';
@@ -24,6 +25,7 @@ export class UIApp {
     floater_chart?: Floater;
     order_window?: OrderWindow;
     apploaded: boolean = false;
+    eventer?: EventService;
 
     constructor(parent: TPWebApp) {
         this.parent = parent;
@@ -38,6 +40,7 @@ export class UIApp {
         this.profile = profile;
         this.navbar.init(profile);
         this.navbar.connected(isConnected);
+        this.eventer = this.parent.eventer;
 
         const tg_1_tabs = ["Chart1", "Chart2"];
         const tg_2_tabs = profile.oExpiries!;
@@ -85,8 +88,19 @@ export class UIApp {
         tg3_tab2.init();
     }
 
-    getProfileProperty(property: "stockCode" | "fExpiry" | "appid"): number | string | undefined | string[] {
+    getProfileProperty(property: "stockCode" | "fExpiry" | "oExpiries" | "appid"): number | string | undefined | string[] {
         return this.profile?.[property];
+    }
+
+    getSymbolsByNames(names: ('IDX' | 'FUT')[]) {
+        let symbols: string[] = [];
+        for (const n of names) {
+            if (n === 'IDX' && this.profile!.stockCode !== 'CRUDEOIL')
+                symbols.push(this.profile!.stockCode);
+            else if (n === 'FUT')
+                symbols.push(this.profile!.stockCode + this.profile!.fExpiry + 'FUT');
+        }
+        return symbols;
     }
 
     requestHistory(symbols: string[]) {

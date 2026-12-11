@@ -2,14 +2,14 @@ import type { BookedPosition, OpenPosition, Order, Quote } from "../utils/types.
 import { ORDERACTION, ORDERSTATE } from "../utils/types.js";
 import { RowFactory } from "../utils/factory.js";
 import { UIApp } from "../app/ui.js";
-import { Eventer } from "../services/eventservice.js";
+import { EventService } from "../services/eventservice.js";
 import type { HTMLContainer } from "../comp/html/container.js";
 
 const decimal2 = ['realized_pl', 'avg_price', 'ltp', 'unrealized_pl', 'total_pl'];
 
 export class Position {
     symbol: string;
-    uiApp: UIApp;
+    parent: UIApp;
     container: HTMLContainer;
     booked: BookedPosition = { buyv: 0, sellv: 0, quantity: 0 };
     open: OpenPosition = { quantity: 0, pnl: 0, avgprice: 0 };
@@ -22,17 +22,17 @@ export class Position {
         ltp: 6, open_qty: 7, unrealized_pl: 8, total_pl: 9
     } as { [key: string]: number };
 
-    constructor(symbol: string, container: HTMLContainer, uiApp: UIApp) {
+    constructor(symbol: string, container: HTMLContainer, parent: UIApp) {
         this.symbol = symbol;
         this.container = container;
-        this.uiApp = uiApp;
+        this.parent = parent;
         this.init();
     }
 
     init() {
         this.row = RowFactory.create(RowFactory.templates.position) as HTMLTableRowElement;
         this.row.title = this.symbol;
-        this.value('scrip', Eventer.getScrip(this.symbol).name);
+        this.value('scrip', this.parent.eventer!.getScrip(this.symbol).name);
         this.container.self.querySelector('tbody')!.append(this.row);
         this.setupListeners();
     }
@@ -54,7 +54,7 @@ export class Position {
         this.row!.addEventListener('click', (e) => {
             e.stopPropagation();
             if ((e.target as HTMLButtonElement).id === 'order-display-btn') {
-                this.uiApp.filterOrders(this.value('scrip')!);
+                this.parent.filterOrders(this.value('scrip')!);
             }
         }, true);
 

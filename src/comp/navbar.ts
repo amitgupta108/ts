@@ -1,4 +1,4 @@
-import { Eventer } from '../services/eventservice.js'
+import { EventService } from '../services/eventservice.js'
 import type { AppProfile } from '../utils/types';
 import { UIApp } from '../app/ui.js';
 
@@ -116,14 +116,14 @@ export class NavBar {
     }
 
     private setupListenersEx() {
-        Eventer.addEventListener('heartbeat', (state: any) => {
+        this.parent.eventer!.addEventListener('heartbeat', (state: any) => {
             const label: HTMLLabelElement = this.labels.find(x => x.id === 'navbar-sconnect-key-lbl')!;
             label.style.color = state?.detail?.connected ? "#4CAF50" : "#f44336";
         });
-        Eventer.addEventListener('isConnected', (state: any) => {
+        this.parent.eventer!.addEventListener('isConnected', (state: any) => {
             this.connected(state?.detail?.connected);
         });
-        Eventer.addEventListener('quote', (data: any) => {
+        this.parent.eventer!.addEventListener('quote', (data: any) => {
             const q = data.detail;
             if (q.key === 'index') {
                 this.labels[7]!.textContent = q.ltp.toFixed(2);
@@ -133,7 +133,7 @@ export class NavBar {
                 this.labels[3]!.textContent = new Date(q.ltt).toLocaleTimeString();
             }
         });
-        Eventer.addEventListener('latency', (data: any) => {
+        this.parent.eventer!.addEventListener('latency', (data: any) => {
             this.labels[9]!.textContent = String(data.detail);
         });
     }

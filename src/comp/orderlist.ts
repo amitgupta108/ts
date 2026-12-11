@@ -1,5 +1,5 @@
 import { UIApp } from "../app/ui.js";
-import { Eventer } from "../services/eventservice.js";
+import { EventService } from "../services/eventservice.js";
 import { RowFactory } from "../utils/factory.js";
 import { ORDERSTATE, ORDERACTION, type Order } from "../utils/types.js";
 import { HTMLContainer } from "../comp/html/container.js";
@@ -55,12 +55,12 @@ export class OrderList implements UIComponent {
     }
 
     private setupListenersEx() {
-        Eventer.addEventListener('order', (e: Event) => {
+        this.parent.eventer!.addEventListener('order', (e: Event) => {
             const order = (e as CustomEvent<Order>).detail;
             this.orders.push(order);
         });
 
-        Eventer.addEventListener('orderbook', (e: Event) => {
+        this.parent.eventer!.addEventListener('orderbook', (e: Event) => {
             const orders = (e as CustomEvent).detail as Order[];
             this.listOrdersAll(orders);
         });
@@ -98,7 +98,7 @@ export class OrderList implements UIComponent {
 
         for (const s of symbols) {
             const btn = document.createElement('button');
-            btn.innerText = Eventer.getScrip(s).name ?? '';
+            btn.innerText = this.parent.eventer!.getScrip(s).name ?? '';
             btn.classList.add('barely-raised-btn');
             header_row!.appendChild(btn);
         }
@@ -126,7 +126,7 @@ export class OrderList implements UIComponent {
             new_row.title = order.orderid;
 
             const cells = Array.from(new_row.children) as HTMLTableCellElement[];
-            cells[0]!.textContent = Eventer.getScrip(order.symbol).name ?? '';
+            cells[0]!.textContent = this.parent.eventer!.getScrip(order.symbol).name ?? '';
             const time = order.exec_t ?? order.submit_t;
             cells[1]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
             cells[2]!.textContent = order.action;

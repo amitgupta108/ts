@@ -1,7 +1,7 @@
 import type { UIApp } from "../app/ui.js";
 import { ORDERACTION, ORDERTYPE, type FloaterDimension, type Order, type Quote } from "../utils/types.js";
 import { RowFactory } from "../utils/factory.js";
-import { Eventer } from "../services/eventservice.js";
+import { EventService } from "../services/eventservice.js";
 import { FloaterDefault, LOT_SIZE, order_template } from "../utils/constants.js";
 import { Floater } from "./html/floater.js";
 
@@ -73,7 +73,7 @@ export class OrderWindow extends Floater {
     }
 
     private setupListenersEx() {
-        Eventer.addEventListener("quote", (e: Event) => {
+        this.parent.eventer!.addEventListener("quote", (e: Event) => {
             if (this.self.checkVisibility() === false)
                 return;
 
@@ -204,7 +204,7 @@ export class OrderWindow extends Floater {
     createOrder(symbol: string, action: ORDERACTION, quantity = 1) {
         const row = this.createRow()
         row.title = symbol;
-        row.querySelector('#ow-scrip')!.textContent = Eventer.getScrip(symbol)?.name ?? '';
+        row.querySelector('#ow-scrip')!.textContent = this.parent.eventer!.getScrip(symbol)?.name ?? '';
 
         const action_btn = row.querySelector('#ow-action-btn') as HTMLButtonElement;
         action_btn.innerText = action === ORDERACTION.BUY ? 'B' : 'S';

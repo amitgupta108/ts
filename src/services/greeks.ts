@@ -1,14 +1,22 @@
 import { blackScholesImpliedVolatility, blackScholesDelta } from "@vollib/vollib";
-import type { ExQuote } from "./types";
+import type { ExQuote } from "../utils/types";
+import type { EventService } from "./eventservice";
 
-export class OptionGreeks {
-    static ir: number = 0.065;
-    static expiryTimestampCache = new Map();
+export class GreeksCalculator {
+    ir: number = 0.065;
+    expiryTimestampCache = new Map();
+    ultp: number = 0;
 
-    static addIVNDelta(q: ExQuote, ultp?: number): number {
+    constructor(eventer: EventService) {
+        eventer.addEventListener('quote', (event: any) => {
+            const q = event.detail;
+            this.ultp = q.ltp;
+        });
+    }
 
+    addIVNDelta(q: ExQuote): number {
         let delta: number = 0;
-        if (q !== undefined && ultp !== undefined) {
+        if (q !== undefined && this.ultp !== undefined) {
             const flag = q.symbol.endsWith("CE") ? "c" : "p";
             const yearsToExpiry = this.getYearsToExpiry(q);
             if (yearsToExpiry < 0)
@@ -16,10 +24,10 @@ export class OptionGreeks {
 
             try {
                 let iv = blackScholesImpliedVolatility(
-                    q.ltp, ultp, Number(q.scrip.strike), yearsToExpiry, this.ir, flag
+                    q.ltp, this.ultp, Number(q.scrip.strike), yearsToExpiry, this.ir, flag
                 );
                 delta = blackScholesDelta(
-                    flag, ultp, Number(q.scrip.strike), yearsToExpiry, this.ir, iv
+                    flag, this.ultp, Number(q.scrip.strike), yearsToExpiry, this.ir, iv
                 );
 
             } catch (error) {
@@ -30,7 +38,7 @@ export class OptionGreeks {
         return Math.round(delta * 10000) / 100;
     }
 
-    static getYearsToExpiry(q: ExQuote): number {
+    getYearsToExpiry(q: ExQuote): number {
         let expiryTime = this.expiryTimestampCache.get(q.scrip.expiry);
         if (expiryTime === undefined) {
             const [d, m, y] = [q.scrip.expiry.slice(0, 2), q.scrip.expiry.slice(2, 5), q.scrip.expiry.slice(5)];

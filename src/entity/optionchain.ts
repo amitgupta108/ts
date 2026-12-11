@@ -1,6 +1,6 @@
-import { Eventer } from '../services/eventservice.js';
+import { EventService } from '../services/eventservice.js';
 import { RowFactory } from '../utils/factory.js';
-import { OptionGreeks } from '../utils/greeks.js';
+import { GreeksCalculator } from '../services/greeks.js';
 import { UIApp } from '../app/ui.js';
 import { STRIKE_SIZE } from '../utils/constants.js';
 import { HTMLContainer } from "../comp/html/container.js";
@@ -16,10 +16,12 @@ export class OptionChain implements UIComponent {
     container: HTMLContainer;
     atm: number = 0;
     row_map: Map<string, HTMLTableRowElement> = new Map();
-    OTMRange = { high: 9, low: 2 };
+    range: number = 10;
     parent: UIApp;
     interval: number;
     decorations = new Map();
+    isActive: boolean = false;
+    greeksCalc?: GreeksCalculator;
 
     constructor(name: string, expiry: string, v_oc_id: string, parent: UIApp) {
         this.name = name;
@@ -32,9 +34,9 @@ export class OptionChain implements UIComponent {
     }
 
     init() {
-        const header = document.createElement('div');
-        header.id = `${this.name}_header`;
-        header.classList.add('oc-header');
+        //const header = document.createElement('div');
+        //header.id = `${this.name}_header`;
+        //header.classList.add('oc-header');
 
         const h_call_tbl = document.createElement('table');
         h_call_tbl.classList.add('oc-table');
@@ -42,13 +44,12 @@ export class OptionChain implements UIComponent {
         const h_put_tbl = document.createElement('table');
         h_put_tbl.classList.add('oc-table');
 
-        const range = this.OTMRange.high - this.OTMRange.low;
-        for (var i = 0; i <= range; i++) {
+        for (var i = 0; i <= this.range; i++) {
             h_call_tbl.append(this.createRow('CE'));
             h_put_tbl.append(this.createRow('PE'));
         }
-        this.container.self.append(header, h_call_tbl, h_put_tbl);
-
+        this.container.self.append(h_call_tbl, h_put_tbl);
+        this.greeksCalc = new GreeksCalculator(this.parent.eventer!);
         this.setupListenersEx();
     }
 
@@ -66,8 +67,12 @@ export class OptionChain implements UIComponent {
         if (event.containerid !== this.container.self.id)
             return;
 
-        if (event.targetid === 'run-btn')
-            this.parent.requestExpiries();
+        if (event.targetid === 'run-btn') {
+            this.isActive = true;
+        } else if (event.targetid === 'stop-btn') {
+            this.isActive = false;
+        }
+
     }
 
     private createRow(type: string) {
@@ -81,18 +86,18 @@ export class OptionChain implements UIComponent {
     }
 
     private setupListenersEx() {
-        Eventer.addEventListener('quote', (event: any) => {
+        const fSymbol = this.parent.getSymbolsByNames(['FUT'])[0];
+        this.parent.eventer?.addEventListener('quote', (event: any) => {
             if (!this.container.self.checkVisibility()) return;
 
             var q = event.detail as ExQuote;
-
-            if (q.key === 'strikex' && q.scrip.expiry === this.expiry)
+            if (this.row_map.has(q.symbol))
                 this.onQuote(q);
-            else if (q.key === 'futures')
+            else if (q.symbol === fSymbol)
                 this.onUQuote(q);
         });
 
-        Eventer.addEventListener('expiries', (event: any) => {
+        this.parent.eventer?.addEventListener('expiries', (event: any) => {
             const expiries = event.detail.slice(0, 4) as string[];
             const header = this.container.self.querySelector(`#${this.name}_header`);
             header!.innerHTML = '';
@@ -142,10 +147,9 @@ export class OptionChain implements UIComponent {
     private onUQuote(q: ExQuote) {
         if (Math.abs(q.ltp - this.atm) > this.interval) {
             this.atm = Math.round(q.ltp / this.interval) * this.interval;
-            const range = this.OTMRange.high - this.OTMRange.low;
 
             this.row_map.clear();
-            for (var i = 0; i <= range; i++) {
+            for (var i = 0; i <= this.range; i++) {
                 this.strike('CE', i);
                 this.strike('PE', i);
             }
@@ -153,14 +157,16 @@ export class OptionChain implements UIComponent {
     }
 
     private strike(type: 'CE' | 'PE', i: number) {
-        const strike = type === 'CE' ? this.atm + (this.OTMRange.low + i) * this.interval :
-            this.atm - (this.OTMRange.high - i) * this.interval;
+        const strike = type === 'CE' ? this.atm + i * this.interval :
+            this.atm - (this.range - i) * this.interval;
         const symbol = this.parent.getProfileProperty('stockCode') + this.expiry + strike + type;
 
         const [call_tbl, put_tbl] = this.container.self.querySelectorAll('table');
         const rows = type === 'CE' ? call_tbl!.rows : put_tbl!.rows;
         const row = rows[i] as HTMLTableRowElement;
         this.row_map.set(symbol, row);
+
+        this.setRowContent(row, '', '');
         (row.cells[2]!.childNodes[3]! as HTMLElement).textContent = String(strike);
         row.title = symbol;
     }
@@ -169,9 +175,13 @@ export class OptionChain implements UIComponent {
         const row = this.row_map.get(q.symbol) as HTMLTableRowElement;
 
         if (row !== undefined) {
-            (row.cells[1] as HTMLTableCellElement).textContent = q.ltp.toFixed(2);
-            (row.cells[0] as HTMLTableCellElement).textContent = OptionGreeks.addIVNDelta(q, Eventer.lastfq!.ltp).toFixed(2);
+            this.setRowContent(row, q.ltp.toFixed(2), this.greeksCalc!.addIVNDelta(q).toFixed(2));
         }
+    }
+
+    private setRowContent(row: HTMLTableRowElement, col0: string, col1: string) {
+        (row.cells[1] as HTMLTableCellElement).textContent = col0;
+        (row.cells[0] as HTMLTableCellElement).textContent = col1;
     }
 
     private highlightRow(symbol: string, row: HTMLTableRowElement, action: string) {

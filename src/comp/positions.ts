@@ -1,6 +1,6 @@
 import type { Order, Quote } from "../utils/types.js";
 import { ORDERACTION } from "../utils/types.js";
-import { Eventer } from "../services/eventservice.js";
+import { EventService } from "../services/eventservice.js";
 import { UIApp } from "../app/ui.js";
 import { Position } from "../entity/position.js";
 import { LOT_SIZE } from "../utils/constants.js";
@@ -93,7 +93,7 @@ export class Positions implements UIComponent {
     }
 
     private setupListnersEx() {
-        Eventer.addEventListener('quote', (e: Event) => {
+        this.parent.eventer!.addEventListener('quote', (e: Event) => {
             const q = e as CustomEvent<Quote>;
             const quote = q.detail;
             this.positions.get(quote.symbol)?.onQuote(quote);
@@ -101,12 +101,12 @@ export class Positions implements UIComponent {
             this.updateTotals({});
         });
 
-        Eventer.addEventListener('order', (e: Event) => {
+        this.parent.eventer!.addEventListener('order', (e: Event) => {
             const order = (e as CustomEvent<Order>).detail;
             this.handleOrder(order);
         });
 
-        Eventer.addEventListener('orderbook', (e: Event) => {
+        this.parent.eventer!.addEventListener('orderbook', (e: Event) => {
             const orders = (e as CustomEvent).detail;
             for (const order of orders)
                 this.handleOrder(order);

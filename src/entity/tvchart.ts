@@ -3,7 +3,7 @@ import type { IChartApi, ISeriesApi, SeriesType, UTCTimestamp } from 'lightweigh
 
 import { UIApp } from '../app/ui.js';
 import { HTMLContainer } from '../comp/html/container.js';
-import { Eventer } from "../services/eventservice.js";
+import { EventService } from "../services/eventservice.js";
 import { AppEvent } from '../utils/event.js';
 import type { ChartLayout } from "../utils/types.js"
 import type { UIComponent } from '../utils/interfaces.js';
@@ -59,11 +59,11 @@ export class TVChart implements UIComponent {
             this.handleContainerEvents(event as AppEvent);
         });
 
-        Eventer.addEventListener('quote', (e: any) => {
+        this.parent.eventer?.addEventListener('quote', (e: any) => {
             this.renderChart(e.detail.symbol!, e.detail);
         });
 
-        Eventer.addEventListener('historyv2', (e: any) => {
+        this.parent.eventer?.addEventListener('historyv2', (e: any) => {
             if (this.series.get(e.detail.symbol!) !== undefined)
                 this.renderHistory(e.detail.symbol!, e.detail.qA!);
         });
@@ -72,13 +72,13 @@ export class TVChart implements UIComponent {
         this.self.timeScale().scrollToPosition(10, false);
     }
 
-    load(layout: ChartLayout[][]) {
-        for (const [paneIndex, pane_layout] of layout.entries()) {
+    load(layout: { pane0: ChartLayout[], pane1: ChartLayout[] }) {
+        for (const [paneIndex, pane_layout] of Object.entries(layout)) {
             for (const series_layout of pane_layout) {
                 const { symbol, pricescale, ema } = series_layout;
                 const s = {
-                    ref: this.self.addSeries(CandlestickSeries, { priceScaleId: pricescale }, paneIndex),
-                    ema_ref: (ema) ? this.self.addSeries(LineSeries, { priceScaleId: pricescale, color: '#2962FF', lineWidth: 2 }, paneIndex) : undefined,
+                    ref: this.self.addSeries(CandlestickSeries, { priceScaleId: pricescale }, parseInt(paneIndex.slice(4))),
+                    ema_ref: (ema) ? this.self.addSeries(LineSeries, { priceScaleId: pricescale, color: '#2962FF', lineWidth: 2 }, parseInt(paneIndex.slice(4))) : undefined,
                     ema_val: 0
                 } as SeriesWrapper;
                 this.series.set(symbol, s);
@@ -103,30 +103,23 @@ export class TVChart implements UIComponent {
         }
     }
 
-    private getChartConfig(): ChartLayout[][] {
-        const stockCode = this.parent.getProfileProperty('stockCode') as string;
+    private getChartConfig(): { pane0: ChartLayout[], pane1: ChartLayout[] } {
+        let layout: { pane0: ChartLayout[], pane1: ChartLayout[] } = { pane0: [], pane1: [] };
+        let symbols = this.parent.getSymbolsByNames(['IDX', 'FUT']);
 
-        let layout: ChartLayout[][] = [];
-        let symbols: string[] = [];
-
-        if (stockCode === 'CRUDEOIL') {
-            symbols = [stockCode + this.parent.getProfileProperty('fExpiry')! + 'FUT'];
-            layout = [[
-                { symbol: symbols[0]!, pricescale: "right", ema: true }
-            ]] as ChartLayout[][];
+        for (const s of symbols) {
+            if (s.endsWith('FUT'))
+                layout.pane0.push({ symbol: s, pricescale: "right", ema: true });
+            else
+                layout.pane1.push({ symbol: s, pricescale: "right", ema: true })
         }
-        else if (stockCode === 'NIFTY') {
-            const symbols = [stockCode, 'VIX', stockCode + this.parent.getProfileProperty('fExpiry')! + 'FUT'];
-            layout = [[
-                { symbol: symbols[0]!, pricescale: "right", ema: true },
-                { symbol: symbols[1]!, pricescale: "left", ema: false }
-            ], [
-                { symbol: symbols[2]!, pricescale: "right", ema: true }
-            ]] as ChartLayout[][];
+        if (symbols.length > 0) {
+            if (!symbols.at(0)?.includes('CRUDEOIL')) {
+                this.parent.requestHistory(symbols);
+                layout.pane0.push({ symbol: 'VIX', pricescale: "left", ema: false });
+            }
+            this.parent.subscribeSymbols(symbols);
         }
-        this.parent.requestHistory(symbols);
-        this.parent.subscribeSymbols(symbols);
-
         return layout;
     }
 
@@ -141,7 +134,6 @@ export class TVChart implements UIComponent {
     private historyData(qA: string[][]) {
         if (qA === undefined || qA === null || qA.length === 0)
             return;
-        //var qs = qA.filter((e) => !(e.datetime.includes('9:00') || e.datetime.includes('9:05') || e.datetime.includes('9:10')));
         const qs: any[] = Array(qA.length);
         for (var i = 0; i < qA.length; i++) {
             qs[i] = {

@@ -1,11 +1,15 @@
-import type { Quote, Scrip, OptionType, ExQuote } from "../utils/types.js";
+import type { Quote, Scrip, OptionType, ExQuote, AppProfile } from "../utils/types.js";
 
-class EventService extends EventTarget {
+export class EventService extends EventTarget {
     public lastfq?: Quote;
     symbol_map = new Map<string, Scrip>();
 
     constructor() {
         super();
+    }
+
+    init(profile: AppProfile) {
+
     }
 
     eventDispatch(eventName: string, data: any): void {
@@ -36,18 +40,17 @@ class EventService extends EventTarget {
     }
 
     private emitQuote(q: Quote) {
-
         if (!q || !q.symbol)
             return
 
-        const s: Scrip = this.getScrip(q.symbol);
+        this.dispatchEvent(new CustomEvent('quote', { detail: q }));
+        /*const s: Scrip = this.getScrip(q.symbol);
         (q as ExQuote).scrip = s;
-
         this.dispatchEvent(new CustomEvent('quote', { detail: q }));
         if (q.key === "futures" && q.ltp !== this.lastfq?.ltp) {
             this.lastfq = q;
             this.dispatchEvent(new CustomEvent('latency', { detail: Date.now() - (q.ltt) }));
-        }
+        }*/
     }
 
     private emitHistoryv2(data: any) {
@@ -86,5 +89,3 @@ class EventService extends EventTarget {
         return s as Scrip;
     }
 }
-
-export const Eventer = new EventService();

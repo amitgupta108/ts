@@ -4,20 +4,22 @@ import type { Chart, SeriesApi, PriceScaleId } from 'openalgo-charts';
 import { EMA } from 'openalgo-charts/indicators';
 import type { Quote, OHLC, ChartRequest } from "../utils/types.js";
 import { Strategy } from "../comp/strategy.js";
-import { Eventer } from "../services/eventservice.js";
+import { EventService } from "../services/eventservice.js";
 import type { Container, UIComponent } from "../utils/interfaces.js";
 import { HTMLContainer } from "../comp/html/container.js";
-
+import { UIApp } from '../app/ui.js';
 const nTVtime = (unixtime: number) => Math.round(unixtime / 1000);
 
 export class ChartInstance implements UIComponent {
     chart: Chart
     series: Map<string, SeriesApi> = new Map;
     container: Container;
+    parent: UIApp;
 
-    constructor(containerid: string) {
+    constructor(containerid: string, parent: UIApp) {
 
         this.container = HTMLContainer.getInstance(containerid);
+        this.parent = parent;
         this.chart = createChart(this.container.self, {
             theme: darkTheme, branding: false, canvas: { scales: { fontSize: 12 } },
             navigation: { panEnabled: true, zoomEnabled: true, defaultVisibleBars: 80 }
@@ -26,7 +28,7 @@ export class ChartInstance implements UIComponent {
         this.chart.timeScale.setRightOffset(10);
         this.chart.timeScale.fitContent(60);
 
-        Eventer.addEventListener('quote', (event: any) => {
+        this.parent.eventer!.addEventListener('quote', (event: any) => {
             const q = event.detail as Quote;
             if (this.series.has(q.symbol))
                 this.handleQuote(q);
@@ -101,14 +103,14 @@ export class ChartInstance implements UIComponent {
 export class HistoryChart extends ChartInstance {
 
     ema: boolean = true;
-    constructor(containerid: string) {
-        super(containerid);
+    constructor(containerid: string, parent: UIApp) {
+        super(containerid, parent);
     }
 
     load(requests: ChartRequest[], reuse: boolean = true) {
         super.load(requests, reuse);
         for (const req of requests) {
-            Eventer.addEventListener(`${req.symbol}_history`, (e: any) => {
+            this.parent.eventer!.addEventListener(`${req.symbol}_history`, (e: any) => {
                 const d = e.detail;
                 this.series.get(d.symbol)!.setData(d.qs);
                 if (this.constructor.name === 'StrategyChart')
@@ -132,8 +134,8 @@ export class StrategyChart extends HistoryChart {
     strat_series?: SeriesApi;
     hisData: OHLC[][] = [];
 
-    constructor(containerid: string) {
-        super(containerid);
+    constructor(containerid: string, parent: UIApp) {
+        super(containerid, parent);
         this.ema = false;
     }
 
