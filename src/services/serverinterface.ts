@@ -143,7 +143,7 @@ export class ServerInterface {
     }
 
     submitOrders(orders: Order[]) {
-        this.emit('order', orders);
+        this.emit('neworders', orders);
     }
 
     orderbook() {

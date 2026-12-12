@@ -6,7 +6,7 @@ import { STRIKE_SIZE } from '../utils/constants.js';
 import { HTMLContainer } from "../comp/html/container.js";
 import { AppEvent } from '../utils/event.js';
 import type { UIComponent } from '../utils/interfaces.js';
-import type { ExQuote, ORDERACTION } from '../utils/types.js';
+import type { Quote, ExQuote, ORDERACTION } from '../utils/types.js';
 
 export class OptionChain implements UIComponent {
     static optionChains: Map<string, OptionChain> = new Map();
@@ -16,7 +16,7 @@ export class OptionChain implements UIComponent {
     container: HTMLContainer;
     atm: number = 0;
     row_map: Map<string, HTMLTableRowElement> = new Map();
-    range: number = 10;
+    range: number = 9;
     parent: UIApp;
     interval: number;
     decorations = new Map();
@@ -49,7 +49,7 @@ export class OptionChain implements UIComponent {
             h_put_tbl.append(this.createRow('PE'));
         }
         this.container.self.append(h_call_tbl, h_put_tbl);
-        this.greeksCalc = new GreeksCalculator(this.parent.eventer!);
+        this.greeksCalc = new GreeksCalculator(this.parent.eventer!, this.parent.getProfileProperty('stockCode') as string);
         this.setupListenersEx();
     }
 
@@ -63,7 +63,7 @@ export class OptionChain implements UIComponent {
         }
     }
 
-    handleContainerEvents(event: AppEvent): void {
+    handleContainerEvents(event: AppEvent<void>): void {
         if (event.containerid !== this.container.self.id)
             return;
 
@@ -72,7 +72,6 @@ export class OptionChain implements UIComponent {
         } else if (event.targetid === 'stop-btn') {
             this.isActive = false;
         }
-
     }
 
     private createRow(type: string) {
@@ -97,6 +96,14 @@ export class OptionChain implements UIComponent {
                 this.onUQuote(q);
         });
 
+        this.parent.eventer?.addEventListener('historyv2', (event: any) => {
+            if (event.detail.symbol! === fSymbol) {
+                const qA = event.detail.qA!;
+                if (qA?.length > 0)
+                    this.onUQuote({ symbol: fSymbol || '', ltp: qA.at(-1)![4], ltt: qA.at(-1)![0], key: 'FUT', exchange: '' });
+            }
+        })
+
         this.parent.eventer?.addEventListener('expiries', (event: any) => {
             const expiries = event.detail.slice(0, 4) as string[];
             const header = this.container.self.querySelector(`#${this.name}_header`);
@@ -116,7 +123,7 @@ export class OptionChain implements UIComponent {
         });
 
         this.container.addEventListener('tgpanel', (event: Event) => {
-            this.handleContainerEvents(event as AppEvent);
+            this.handleContainerEvents(event as AppEvent<void>);
         });
     }
 
@@ -130,11 +137,18 @@ export class OptionChain implements UIComponent {
     private handleRowEvent(e: Event) {
         const clicked = e.target as HTMLElement;
         const parent = e.currentTarget as HTMLTableRowElement;
-
-        if (clicked.id === 'row_attn_btn')
-            this.highlightRow(parent.title, parent, 'toggle');
-        else if (clicked.id === 'div_trans_btn')
+        if (clicked.id === 'div_trans_btn')
             this.createOrder(clicked, parent);
+        else if (clicked.id === 'row_attn_btn')
+            this.highlightRow(parent.title, parent, 'toggle');
+        else if (clicked.id === 'row_chart_btn') {
+            const rows = this.container.self.querySelectorAll('.row-highlight') as unknown as NodeListOf<HTMLTableRowElement>;
+            if (rows.length !== 0) {
+                const symbols = Array.from(rows).map((r: HTMLTableRowElement) => r.title) as string[];
+                symbols.push('ST');
+                this.parent.eventer?.appEventDispatch(new AppEvent('options-chart', this.container.self.id, clicked.id, symbols));
+            }
+        }
     }
 
     private createOrder(clicked: HTMLElement, parent: HTMLTableRowElement) {
@@ -144,7 +158,7 @@ export class OptionChain implements UIComponent {
         this.parent.newOrder(symbol, action as ORDERACTION);
     }
 
-    private onUQuote(q: ExQuote) {
+    private onUQuote(q: Quote) {
         if (Math.abs(q.ltp - this.atm) > this.interval) {
             this.atm = Math.round(q.ltp / this.interval) * this.interval;
 
@@ -186,20 +200,20 @@ export class OptionChain implements UIComponent {
 
     private highlightRow(symbol: string, row: HTMLTableRowElement, action: string) {
         if (action === 'toggle') {
-            row.classList.remove('row-hightlight');
-            if (this.decorations.get(`${symbol}_hightlight`) === undefined)
+            row.classList.remove('row-highlight');
+            if (this.decorations.get(`${symbol}_highlight`) === undefined)
                 action = 'add';
             else
                 action = 'remove';
         }
 
         if (action === 'add') {
-            row.classList.add('row-hightlight');
-            this.decorations.set(`${symbol}_hightlight`, action);
+            row.classList.add('row-highlight');
+            this.decorations.set(`${symbol}_highlight`, action);
         }
         else if (action === 'remove') {
-            row.classList.remove('row-hightlight');
-            this.decorations.delete(`${symbol}_hightlight`);
+            row.classList.remove('row-highlight');
+            this.decorations.delete(`${symbol}_highlight`);
         }
     }
 

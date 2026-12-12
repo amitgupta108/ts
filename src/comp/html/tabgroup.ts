@@ -135,7 +135,7 @@ export class TabGroup {
 	}
 
 	getTabByLabel(label: string): HTMLDivElement | null {
-		return this.container.self.querySelector(`#${this.container.self.id}_${label}`) as HTMLDivElement | null;
+		return this.container.self.querySelector(`#${this.name}_${label}`) as HTMLDivElement | null;
 	}
 
 	switchTabs(name: string) {

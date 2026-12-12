@@ -38,9 +38,9 @@ export class UIApp {
             return;
 
         this.profile = profile;
+        this.eventer = this.parent.eventer;
         this.navbar.init(profile);
         this.navbar.connected(isConnected);
-        this.eventer = this.parent.eventer;
 
         const tg_1_tabs = ["Chart1", "Chart2"];
         const tg_2_tabs = profile.oExpiries!;
@@ -64,6 +64,10 @@ export class UIApp {
         const tg1_tab1 = new TVChart(`${tg_1_id}_${labels[0]}_content`, this);
         this.tg_1_components.push(tg1_tab1);
         tg1_tab1.init();
+
+        const tg1_tab2 = new TVChart(`${tg_1_id}_${labels[1]}_content`, this);
+        this.tg_1_components.push(tg1_tab2);
+        tg1_tab2.init();
     }
 
     private tg2_load(labels: string[]) {

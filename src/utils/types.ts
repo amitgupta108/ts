@@ -52,10 +52,10 @@ export const OPTIONTYPE = {
 export type OptionType = typeof OPTIONTYPE[keyof typeof OPTIONTYPE];
 
 export interface Scrip {
+    stockCode: string,
     expiry: string,
     strike: string,
     right: OptionType,
-    stockCode: string,
     name?: string,
 }
 
@@ -80,13 +80,15 @@ export const ORDERTYPE = {
 export type ORDERTYPE = typeof ORDERTYPE[keyof typeof ORDERTYPE];
 
 export const ORDERSTATE = {
-    NEW: 'new',
-    OPENED: 'opened',
-    CANCELLED: 'cancelled',
-    COMPLETED: 'completed',
-    SUBMITTED: 'submitted',
-    REJECTED: 'rejected',
-    PARTIAL: 'partial',
+    NEW: 'NEW',
+    OPENED: 'OPENED',
+    CANCELLED: 'CANCELLED',
+    COMPLETED: 'COMPLETED',
+    SUBMITTED: 'SUBMITTED',
+    REJECTED: 'REJECTED',
+    PARTIAL: 'PARTIAL',
+    FAILED: 'FAILED',
+    AWAITED: 'AWAITED'
 } as const;
 
 export type ORDERSTATE = typeof ORDERSTATE[keyof typeof ORDERSTATE];
@@ -143,5 +145,6 @@ export interface ChartRequest {
 export interface ChartLayout {
     symbol: string,
     pricescale: string,
-    ema: boolean
+    ema: boolean,
+    label?: string
 }

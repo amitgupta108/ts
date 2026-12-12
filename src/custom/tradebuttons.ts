@@ -9,6 +9,7 @@ export class TradeButtons extends HTMLElement {
 		<div class="hover-content">
 			<button  id="div_trans_btn" class="smallbutton buy">B</button>
 			<button  id="row_attn_btn" class="smallbutton order">!</button>
+            <button  id="row_chart_btn" class="smallbutton order">C</button>
 			<button  id="div_trans_btn" class="smallbutton sell">S</button> 
 		</div>    
 	`;

@@ -44,3 +44,7 @@
     color: var(--color-red);
     border-color: var(--color-red);
 }
+
+.row-highlight {
+    background-color: rgba(189, 183, 107, 0.618);
+}

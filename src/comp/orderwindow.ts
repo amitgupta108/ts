@@ -1,9 +1,8 @@
 import type { UIApp } from "../app/ui.js";
-import { ORDERACTION, ORDERTYPE, type FloaterDimension, type Order, type Quote } from "../utils/types.js";
 import { RowFactory } from "../utils/factory.js";
-import { EventService } from "../services/eventservice.js";
 import { FloaterDefault, LOT_SIZE, order_template } from "../utils/constants.js";
 import { Floater } from "./html/floater.js";
+import { ORDERACTION, ORDERTYPE, type Order, type Quote } from "../utils/types.js";
 
 export class OrderWindow extends Floater {
     parent: UIApp;
@@ -129,7 +128,7 @@ export class OrderWindow extends Floater {
                 r.querySelector("#ow-price")!.textContent = q.ltp.toFixed(2);
 
                 const lmt_price_tb = r.querySelector('#ow-lmtp-input') as HTMLInputElement;
-                const price_type_lb = r.querySelector('#ow-order-type') as HTMLElement;
+                const price_type_lb = r.querySelector('#ow-order-type-lb') as HTMLElement;
                 if (lmt_price_tb.value === '' && price_type_lb.innerText === ORDERTYPE.LIMIT)
                     lmt_price_tb.value = q.ltp.toFixed(2);
             }
@@ -247,11 +246,11 @@ export class OrderWindow extends Floater {
 
             const selectbox = r.querySelector('#ow-lot-select') as HTMLSelectElement;
             order.quantity = Number(selectbox.value) * (LOT_SIZE[this.parent.getProfileProperty('stockCode') as keyof typeof LOT_SIZE] ?? 0);
-            order.ordertype = r.querySelector('#ow-order-type')!.textContent as ORDERTYPE;
+            order.ordertype = r.querySelector('#ow-order-type-lb')!.textContent as ORDERTYPE;
             order.autosl = (r.querySelector('#ow-auto-sl-cb') as HTMLInputElement).checked;
 
-            const lmt_price_tb = r.querySelector('#ow-lmt_price_tb') as HTMLInputElement;
-            const trg_price_tb = r.querySelector('#ow-trg_price_tb') as HTMLInputElement;
+            const lmt_price_tb = r.querySelector('#ow-lmt-price-tb') as HTMLInputElement;
+            const trg_price_tb = r.querySelector('#ow-trg-price-tb') as HTMLInputElement;
             const cur_price = Number(r.querySelector('#ow-price')!.textContent);
 
             if (lmt_price_tb.disabled === false && !this.isPositiveNumber(lmt_price_tb.value)) {

@@ -1,8 +1,8 @@
-export class AppEvent extends Event {
+export class AppEvent<T> extends CustomEvent<T> {
     containerid: string;
     targetid: string;
-    constructor(type: string, containerid: string, targetid: string,) {
-        super(type);
+    constructor(type: string, containerid: string, targetid: string, detail?: T) {
+        super(type, { detail: detail } as CustomEventInit<T>);
         this.containerid = containerid;
         this.targetid = targetid;
     }

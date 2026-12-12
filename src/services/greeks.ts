@@ -1,33 +1,44 @@
 import { blackScholesImpliedVolatility, blackScholesDelta } from "@vollib/vollib";
-import type { ExQuote } from "../utils/types";
-import type { EventService } from "./eventservice";
+import type { Quote, Scrip } from "../utils/types.js";
+import type { EventService } from "./eventservice.js";
+
+const exch = {
+    CRUDEOIL: "mcx_fo",
+    NIFTY: "nse_fo",
+} as const;
 
 export class GreeksCalculator {
     ir: number = 0.065;
     expiryTimestampCache = new Map();
     ultp: number = 0;
+    eventer: EventService;
 
-    constructor(eventer: EventService) {
-        eventer.addEventListener('quote', (event: any) => {
-            const q = event.detail;
-            this.ultp = q.ltp;
+    constructor(eventer: EventService, ulSymbol: string) {
+        this.eventer = eventer;
+        this.eventer.addEventListener('quote', (event: any) => {
+            if (event.detail.symbol === ulSymbol)
+                this.ultp = event.detail.ltp;
         });
     }
 
-    addIVNDelta(q: ExQuote): number {
+    addIVNDelta(q: Quote): number {
         let delta: number = 0;
-        if (q !== undefined && this.ultp !== undefined) {
-            const flag = q.symbol.endsWith("CE") ? "c" : "p";
-            const yearsToExpiry = this.getYearsToExpiry(q);
+        if (q !== undefined && this.ultp !== 0) {
+            const scrip: Scrip = this.eventer.getScrip(q.symbol);
+            if (scrip == undefined)
+                return 0;
+
+            const flag = scrip.right === "CE" ? "c" : "p";
+            const yearsToExpiry = (this.getExpiryInMs(scrip) - Date.now()) / 31536000000;
             if (yearsToExpiry < 0)
                 throw new Error("invalid input");
 
             try {
                 let iv = blackScholesImpliedVolatility(
-                    q.ltp, this.ultp, Number(q.scrip.strike), yearsToExpiry, this.ir, flag
+                    q.ltp, this.ultp, Number(scrip?.strike), yearsToExpiry, this.ir, flag
                 );
                 delta = blackScholesDelta(
-                    flag, this.ultp, Number(q.scrip.strike), yearsToExpiry, this.ir, iv
+                    flag, this.ultp, Number(scrip?.strike), yearsToExpiry, this.ir, iv
                 );
 
             } catch (error) {
@@ -38,15 +49,17 @@ export class GreeksCalculator {
         return Math.round(delta * 10000) / 100;
     }
 
-    getYearsToExpiry(q: ExQuote): number {
-        let expiryTime = this.expiryTimestampCache.get(q.scrip.expiry);
+    getExpiryInMs(scrip: Scrip): number {
+        let expiryTime = this.expiryTimestampCache.get(scrip.expiry);
         if (expiryTime === undefined) {
-            const [d, m, y] = [q.scrip.expiry.slice(0, 2), q.scrip.expiry.slice(2, 5), q.scrip.expiry.slice(5)];
+            const expiry = scrip.expiry;
+            const [d, m, y] = [expiry.slice(0, 2), expiry.slice(2, 5), expiry.slice(5)];
             const e = `${d}-${m}-20${y}`;
-            const time = q.exchange === "mcx_fo" ? ", 23:30" : ", 15:40";
-            expiryTime = new Date(e.concat(time)).getTime();
-            this.expiryTimestampCache.set(q.scrip.expiry, expiryTime);
+            const stCode = scrip.stockCode! as keyof typeof exch;
+            const t: string = exch[stCode] === "mcx_fo" ? ", 23:30" : ", 15:45";
+            expiryTime = new Date(e.concat(t)).getTime();
+            this.expiryTimestampCache.set(scrip.expiry, expiryTime);
         }
-        return (expiryTime - q.ltt) / 31536000000; // 31536000000 = 1000*60*60*24*365;
+        return expiryTime;
     }
 }

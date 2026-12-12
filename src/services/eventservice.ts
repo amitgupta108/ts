@@ -1,3 +1,4 @@
+import type { AppEvent } from "../utils/event.js";
 import type { Quote, Scrip, OptionType, ExQuote, AppProfile } from "../utils/types.js";
 
 export class EventService extends EventTarget {
@@ -10,6 +11,10 @@ export class EventService extends EventTarget {
 
     init(profile: AppProfile) {
 
+    }
+
+    appEventDispatch(event: AppEvent<any>) {
+        this.dispatchEvent(event);
     }
 
     eventDispatch(eventName: string, data: any): void {
@@ -74,7 +79,7 @@ export class EventService extends EventTarget {
     }
 
     getScrip(symbol: string): Scrip {
-        let s = this.symbol_map.get(symbol);
+        let s = this.symbol_map.get(symbol) as Scrip | undefined;
         if (s === undefined) {
             const idx = symbol?.search(/[0-9]/);
             s = {

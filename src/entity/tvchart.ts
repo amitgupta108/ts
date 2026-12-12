@@ -55,8 +55,8 @@ export class TVChart implements UIComponent {
     }
 
     init() {
-        this.container.addEventListener('tgpanel', (event: Event) => {
-            this.handleContainerEvents(event as AppEvent);
+        this.container.addEventListener('tgpanel', (event: CustomEventInit) => {
+            this.handleContainerEvents(event as AppEvent<void>);
         });
 
         this.parent.eventer?.addEventListener('quote', (e: any) => {
@@ -68,6 +68,10 @@ export class TVChart implements UIComponent {
                 this.renderHistory(e.detail.symbol!, e.detail.qA!);
         });
 
+        this.parent.eventer?.addEventListener('options-chart', (e: any) => {
+            this.handleAppEvents(e as AppEvent<string[]>);
+        });
+
         this.self.timeScale().fitContent();
         this.self.timeScale().scrollToPosition(10, false);
     }
@@ -75,9 +79,9 @@ export class TVChart implements UIComponent {
     load(layout: { pane0: ChartLayout[], pane1: ChartLayout[] }) {
         for (const [paneIndex, pane_layout] of Object.entries(layout)) {
             for (const series_layout of pane_layout) {
-                const { symbol, pricescale, ema } = series_layout;
+                const { symbol, pricescale, ema, label } = series_layout;
                 const s = {
-                    ref: this.self.addSeries(CandlestickSeries, { priceScaleId: pricescale }, parseInt(paneIndex.slice(4))),
+                    ref: this.self.addSeries(CandlestickSeries, { title: label!, priceScaleId: pricescale }, parseInt(paneIndex.slice(4))),
                     ema_ref: (ema) ? this.self.addSeries(LineSeries, { priceScaleId: pricescale, color: '#2962FF', lineWidth: 2 }, parseInt(paneIndex.slice(4))) : undefined,
                     ema_val: 0
                 } as SeriesWrapper;
@@ -86,8 +90,8 @@ export class TVChart implements UIComponent {
         }
     }
 
-    handleContainerEvents(event: AppEvent): void {
-        if (event.containerid !== this.container.self.id)
+    handleContainerEvents(event: AppEvent<void>): void {
+        if (this.container.self.id !== 'charts_Chart2_content')
             return;
 
         if (event.targetid === 'run-btn') {
@@ -98,42 +102,99 @@ export class TVChart implements UIComponent {
 
                 this.series.delete(k);
             });
-            const layout = this.getChartConfig();
+            const symbols = this.parent.getSymbolsByNames(['FUT', 'IDX']);
+            const layout = this.getChartConfig('FUT', symbols);
             this.load(layout);
         }
     }
 
-    private getChartConfig(): { pane0: ChartLayout[], pane1: ChartLayout[] } {
-        let layout: { pane0: ChartLayout[], pane1: ChartLayout[] } = { pane0: [], pane1: [] };
-        let symbols = this.parent.getSymbolsByNames(['IDX', 'FUT']);
+    private handleAppEvents(event: AppEvent<string[]>): void {
+        if (event.containerid !== this.container.self.id)
+            return;
 
-        for (const s of symbols) {
-            if (s.endsWith('FUT'))
-                layout.pane0.push({ symbol: s, pricescale: "right", ema: true });
-            else
-                layout.pane1.push({ symbol: s, pricescale: "right", ema: true })
+        if (event.type === 'options-chart') {
+            this.series.forEach((s, k) => {
+                this.self.removeSeries(s.ref);
+                if (s.ema_ref)
+                    this.self.removeSeries(s.ema_ref);
+
+                this.series.delete(k);
+            });
+            const layout = this.getChartConfig('OPT', event.detail);
+            this.load(layout);
         }
-        if (symbols.length > 0) {
-            if (!symbols.at(0)?.includes('CRUDEOIL')) {
-                this.parent.requestHistory(symbols);
-                layout.pane0.push({ symbol: 'VIX', pricescale: "left", ema: false });
+    }
+
+    private getChartConfig(name: string, symbols: string[]): { pane0: ChartLayout[], pane1: ChartLayout[] } {
+        let layout: { pane0: ChartLayout[], pane1: ChartLayout[] } = { pane0: [], pane1: [] };
+        if (name === 'FUT') {
+            for (const s of symbols) {
+                if (s.endsWith('FUT'))
+                    layout.pane0.push({ symbol: s, pricescale: "right", ema: true, label: '' });
+                else
+                    layout.pane1.push({ symbol: s, pricescale: "right", ema: true, label: '' })
             }
-            this.parent.subscribeSymbols(symbols);
+            if (symbols.length > 0) {
+                if (!symbols.at(0)?.includes('CRUDEOIL')) {
+                    symbols.push('VIX');
+                    layout.pane0.push({ symbol: 'VIX', pricescale: "left", ema: false, label: '' });
+                    this.parent.requestHistory(symbols);
+                }
+                this.parent.subscribeSymbols(symbols);
+            }
+        } else if (name === 'OPT') {
+            const st = symbols.at(-1) === 'ST';
+            for (const s of symbols) {
+                const p = s.endsWith('CE') || st ? 'right' : 'left';
+                layout.pane0.push({ symbol: s, pricescale: p, ema: false, label: s.slice(-7) });
+            }
+            this.parent.requestHistory(st ? symbols.slice(0, -1) : symbols);
+            this.parent.subscribeSymbols(st ? symbols.slice(0, -1) : symbols);
         }
         return layout;
     }
 
     private renderHistory(symbol: string, qA: string[][]) {
+        if (qA === undefined || qA === null || qA.length === 0)
+            return;
+
         const s = this.series.get(symbol)!;
         var qs = this.historyData(qA) as any[];
         s.ref.setData(qs);
         if (s.ema_ref != undefined)
             s.ema_ref.setData(qs);
+
+        if (this.series.has('ST'))
+            this.buildStrategyHistory('ST', qA);
+    }
+
+    private buildStrategyHistory(symbol: string, qA: string[][]) {
+        const stdata = [];
+        for (const [k, s] of this.series) {
+            const d = s.ref.data() as any[];
+            if (k !== symbol && (!d || d.length === 0))
+                return;
+
+            stdata.push(d);
+        }
+
+        if (stdata.length == 2) {
+            const st_series_data = [];
+            for (const s of stdata) {
+                const newCandle: any = { time: s[0].time };
+                newCandle.open = s[0].open + s[1].open;
+                newCandle.close = s[0].close + s[1].close;
+                const val1 = s[0].high + s[1].low;
+                const val2 = s[0].low + s[1].high;
+                newCandle.high = Math.max(val1, val2);
+                newCandle.low = Math.min(val1, val2);
+                st_series_data.push(newCandle);
+            }
+            this.series.get('ST')!.ref.setData(st_series_data);
+        }
     }
 
     private historyData(qA: string[][]) {
-        if (qA === undefined || qA === null || qA.length === 0)
-            return;
         const qs: any[] = Array(qA.length);
         for (var i = 0; i < qA.length; i++) {
             qs[i] = {
