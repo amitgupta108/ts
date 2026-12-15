@@ -48,12 +48,11 @@ html {
 }
 
 #left-top-pane {
-    height: 6%;
+    flex-grow: 1;
     overflow-y: auto;
 }
 
 #left-bottom-pane {
-    flex-grow: 1;
     height: 94%;
     overflow-y: visible;
 }

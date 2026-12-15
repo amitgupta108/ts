@@ -12,6 +12,9 @@ export const tg_1_id: string = 'charts';
 export const tg_2_id: string = 'optionchains';
 export const tg_3_id: string = 'positions';
 
+export const tg_1_tabs = ["Chart1", "Chart2"];
+export const tg_3_tabs = ["Positions", "Orderbook", "NetPosition"];
+
 export const order_template = {
     product: 'NRML',
     state: ORDERSTATE.NEW,
@@ -36,6 +39,6 @@ export const FloaterDefault: FloaterDimension = {
     isResizable: false,
     top: 40,
     left: 420,
-    width: 450,
+    width: 420,
     height: 88
 }

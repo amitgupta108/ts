@@ -2,7 +2,7 @@ import type { UIApp } from "../app/ui.js";
 import { RowFactory } from "../utils/factory.js";
 import { FloaterDefault, LOT_SIZE, order_template } from "../utils/constants.js";
 import { Floater } from "./html/floater.js";
-import { ORDERACTION, ORDERTYPE, type Order, type Quote } from "../utils/types.js";
+import { ACTION, ORDERTYPE, type Order, type Quote } from "../utils/types.js";
 
 export class OrderWindow extends Floater {
     parent: UIApp;
@@ -127,7 +127,7 @@ export class OrderWindow extends Floater {
             if (q.symbol === r.title) {
                 r.querySelector("#ow-price")!.textContent = q.ltp.toFixed(2);
 
-                const lmt_price_tb = r.querySelector('#ow-lmtp-input') as HTMLInputElement;
+                const lmt_price_tb = r.querySelector('#ow-lmt-price-tb') as HTMLInputElement;
                 const price_type_lb = r.querySelector('#ow-order-type-lb') as HTMLElement;
                 if (lmt_price_tb.value === '' && price_type_lb.innerText === ORDERTYPE.LIMIT)
                     lmt_price_tb.value = q.ltp.toFixed(2);
@@ -177,7 +177,7 @@ export class OrderWindow extends Floater {
         return Array.from(this.self.querySelector('tbody')!.rows);
     }
 
-    newOrder(symbol: string, action: ORDERACTION) {
+    newOrder(symbol: string, action: ACTION) {
         const rows = this.getOrderRows();
         if (rows.length === 1 && !this.parent.isBasketEnabled())
             rows[0]?.remove();
@@ -190,7 +190,7 @@ export class OrderWindow extends Floater {
         this.show();
     }
 
-    private getOrderTemplate(symbol: string, action: ORDERACTION): Order {
+    private getOrderTemplate(symbol: string, action: ACTION): Order {
         const order = structuredClone(order_template) as any
         order.appid = this.parent.getProfileProperty('appid') as string;
         order.stockCode = this.parent.getProfileProperty('stockCode') as string;
@@ -200,18 +200,18 @@ export class OrderWindow extends Floater {
         return order;
     }
 
-    createOrder(symbol: string, action: ORDERACTION, quantity = 1) {
+    createOrder(symbol: string, action: ACTION, quantity = 1) {
         const row = this.createRow()
         row.title = symbol;
         row.querySelector('#ow-scrip')!.textContent = this.parent.eventer!.getScrip(symbol)?.name ?? '';
 
         const action_btn = row.querySelector('#ow-action-btn') as HTMLButtonElement;
-        action_btn.innerText = action === ORDERACTION.BUY ? 'B' : 'S';
-        action_btn.classList.add(action === ORDERACTION.BUY ? 'buy' : 'sell');
+        action_btn.innerText = action === ACTION.BUY ? 'B' : 'S';
+        action_btn.classList.add(action === ACTION.BUY ? 'buy' : 'sell');
 
         const lot_select = row.querySelector('#ow-lot-select') as HTMLSelectElement;
         lot_select.value = quantity.toString();
-        lot_select.classList.add(action === ORDERACTION.BUY ? 'buy' : 'sell');
+        lot_select.classList.add(action === ACTION.BUY ? 'buy' : 'sell');
 
         if (!(this.parent.isBasketEnabled() && this.getOrderRows().length === 1)) {
             row.querySelector('.ow-row-hover')!.remove();
@@ -241,7 +241,7 @@ export class OrderWindow extends Floater {
             r.style.border = 'none';
             const symbol = r.title;
             const action_btn = r.querySelector('#ow-action-btn') as HTMLButtonElement;
-            const action = action_btn.innerText as ORDERACTION;
+            const action = action_btn.innerText as ACTION;
             const order = this.getOrderTemplate(symbol, action);
 
             const selectbox = r.querySelector('#ow-lot-select') as HTMLSelectElement;
@@ -277,23 +277,23 @@ export class OrderWindow extends Floater {
 
             if (this.err_validate === false) {
                 if (order.ordertype === ORDERTYPE.LIMIT) {
-                    if (order.action === ORDERACTION.BUY && Number(order.lmt_price) >= cur_price)
+                    if (order.action === ACTION.BUY && Number(order.lmt_price) >= cur_price)
                         this.err_validate = true;
-                    else if (order.action === ORDERACTION.SELL && Number(order.lmt_price) <= cur_price)
+                    else if (order.action === ACTION.SELL && Number(order.lmt_price) <= cur_price)
                         this.err_validate = true;
                 }
 
                 if (order.ordertype.includes('SL')) {
-                    if (order.action === ORDERACTION.BUY && Number(order.trg_price) <= cur_price)
+                    if (order.action === ACTION.BUY && Number(order.trg_price) <= cur_price)
                         this.err_validate = true;
-                    else if (order.action === ORDERACTION.SELL && Number(order.trg_price) >= cur_price)
+                    else if (order.action === ACTION.SELL && Number(order.trg_price) >= cur_price)
                         this.err_validate = true;
                 }
 
                 if (order.ordertype === ORDERTYPE.SLLMT) {
-                    if (order.action === ORDERACTION.BUY && Number(order.lmt_price) <= Number(order.trg_price))
+                    if (order.action === ACTION.BUY && Number(order.lmt_price) <= Number(order.trg_price))
                         this.err_validate = true;
-                    else if (order.action === ORDERACTION.SELL && Number(order.lmt_price) >= Number(order.trg_price))
+                    else if (order.action === ACTION.SELL && Number(order.lmt_price) >= Number(order.trg_price))
                         this.err_validate = true;
                 }
 

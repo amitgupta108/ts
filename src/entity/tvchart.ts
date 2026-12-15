@@ -3,10 +3,9 @@ import type { IChartApi, ISeriesApi, SeriesType, UTCTimestamp } from 'lightweigh
 
 import { UIApp } from '../app/ui.js';
 import { HTMLContainer } from '../comp/html/container.js';
-import { EventService } from "../services/eventservice.js";
-import { AppEvent } from '../utils/event.js';
-import type { ChartLayout } from "../utils/types.js"
+import type { ChartLayout, EventMessage } from "../utils/types.js"
 import type { UIComponent } from '../utils/interfaces.js';
+import { tg_1_id, tg_1_tabs } from '../utils/constants.js';
 
 const nTVtime = (time: number) => time + 330 * 60;
 const sTVtime = (time: string) => new Date(time).getTime() / 1000 + 330 * 60;
@@ -55,8 +54,8 @@ export class TVChart implements UIComponent {
     }
 
     init() {
-        this.container.addEventListener('tgpanel', (event: CustomEventInit) => {
-            this.handleContainerEvents(event as AppEvent<void>);
+        this.parent.eventer?.addEventListener(`${this.container.self.id}_tgpanel`, (event: CustomEventInit<EventMessage>) => {
+            this.handleContainerEvent(event.detail!);
         });
 
         this.parent.eventer?.addEventListener('quote', (e: any) => {
@@ -68,8 +67,8 @@ export class TVChart implements UIComponent {
                 this.renderHistory(e.detail.symbol!, e.detail.qA!);
         });
 
-        this.parent.eventer?.addEventListener('options-chart', (e: any) => {
-            this.handleAppEvents(e as AppEvent<string[]>);
+        this.parent.eventer?.addEventListener('options-chart', (e: CustomEventInit<EventMessage>) => {
+            this.handleAppEvents(e.detail!);
         });
 
         this.self.timeScale().fitContent();
@@ -90,11 +89,11 @@ export class TVChart implements UIComponent {
         }
     }
 
-    handleContainerEvents(event: AppEvent<void>): void {
-        if (this.container.self.id !== 'charts_Chart2_content')
+    handleContainerEvent(message: EventMessage): void {
+        if (message.recipient !== this.container.self.id)
             return;
 
-        if (event.targetid === 'run-btn') {
+        if (message.key === 'run-btn') {
             this.series.forEach((s, k) => {
                 this.self.removeSeries(s.ref);
                 if (s.ema_ref)
@@ -108,11 +107,11 @@ export class TVChart implements UIComponent {
         }
     }
 
-    private handleAppEvents(event: AppEvent<string[]>): void {
-        if (event.containerid !== this.container.self.id)
+    private handleAppEvents(message: EventMessage): void {
+        if (message.recipient !== this.container.self.id)
             return;
 
-        if (event.type === 'options-chart') {
+        if (message.key === 'row_chart_btn') {
             this.series.forEach((s, k) => {
                 this.self.removeSeries(s.ref);
                 if (s.ema_ref)
@@ -120,8 +119,15 @@ export class TVChart implements UIComponent {
 
                 this.series.delete(k);
             });
-            const layout = this.getChartConfig('OPT', event.detail);
+            const layout = this.getChartConfig('OPT', message.value as string[]);
             this.load(layout);
+
+            this.parent.eventer?.dispatchEvent(new CustomEvent("tg-tab-change", {
+                detail: {
+                    recipient: tg_1_id,
+                    key: tg_1_tabs[1]
+                }
+            }));
         }
     }
 
@@ -145,7 +151,7 @@ export class TVChart implements UIComponent {
         } else if (name === 'OPT') {
             const st = symbols.at(-1) === 'ST';
             for (const s of symbols) {
-                const p = s.endsWith('CE') || st ? 'right' : 'left';
+                const p = s.endsWith('PE') ? 'left' : 'right';
                 layout.pane0.push({ symbol: s, pricescale: p, ema: false, label: s.slice(-7) });
             }
             this.parent.requestHistory(st ? symbols.slice(0, -1) : symbols);
@@ -165,27 +171,28 @@ export class TVChart implements UIComponent {
             s.ema_ref.setData(qs);
 
         if (this.series.has('ST'))
-            this.buildStrategyHistory('ST', qA);
+            this.buildStrategyHistory();
     }
 
-    private buildStrategyHistory(symbol: string, qA: string[][]) {
-        const stdata = [];
-        for (const [k, s] of this.series) {
-            const d = s.ref.data() as any[];
-            if (k !== symbol && (!d || d.length === 0))
+    private buildStrategyHistory() {
+        const stdata: any[] = [];
+        const opt_series = Array.from(this.series.values());
+        for (var i = 0; i < opt_series.length - 1; i++) {
+            const d = opt_series[i]!.ref.data() as any[];
+            if (!d || d.length === 0)
                 return;
 
             stdata.push(d);
         }
 
-        if (stdata.length == 2) {
+        if (stdata.length === 2 && stdata[0].at(-1)?.time === stdata[1].at(-1)?.time && stdata[0].length == stdata[1].length) {
             const st_series_data = [];
-            for (const s of stdata) {
-                const newCandle: any = { time: s[0].time };
-                newCandle.open = s[0].open + s[1].open;
-                newCandle.close = s[0].close + s[1].close;
-                const val1 = s[0].high + s[1].low;
-                const val2 = s[0].low + s[1].high;
+            for (var i = 0; i < stdata[0].length; i++) {
+                const newCandle: any = { time: stdata[0][i].time };
+                newCandle.open = stdata[0][i].open + stdata[1][i].open;
+                newCandle.close = stdata[0][i].close + stdata[1][i].close;
+                const val1 = stdata[0][i].high + stdata[1][i].low;
+                const val2 = stdata[0][i].low + stdata[1][i].high;
                 newCandle.high = Math.max(val1, val2);
                 newCandle.low = Math.min(val1, val2);
                 st_series_data.push(newCandle);

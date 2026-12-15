@@ -143,15 +143,19 @@ export class ServerInterface {
     }
 
     submitOrders(orders: Order[]) {
-        this.emit('neworders', orders);
+        this.emit('newordersv2', orders);
     }
 
     orderbook() {
-        this.emit('orderbook', this.profile?.stockCode);
+        this.emit('orderbookv2', this.profile?.stockCode);
     }
 
     cancelOrder(orderid: string) {
         this.emit('cancel', orderid);
+    }
+
+    brokerlogin(authcode: string) {
+        this.emit('authenticate', authcode);
     }
 
     exit() {

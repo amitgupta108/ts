@@ -1,12 +1,10 @@
-import { EventService } from '../services/eventservice.js';
+import { UIApp } from '../app/ui.js';
+import { HTMLContainer } from "../comp/html/container.js";
 import { RowFactory } from '../utils/factory.js';
 import { GreeksCalculator } from '../services/greeks.js';
-import { UIApp } from '../app/ui.js';
-import { STRIKE_SIZE } from '../utils/constants.js';
-import { HTMLContainer } from "../comp/html/container.js";
-import { AppEvent } from '../utils/event.js';
+import { STRIKE_SIZE, tg_1_tabs } from '../utils/constants.js';
 import type { UIComponent } from '../utils/interfaces.js';
-import type { Quote, ExQuote, ORDERACTION } from '../utils/types.js';
+import type { Quote, ExQuote, ACTION, EventMessage } from '../utils/types.js';
 
 export class OptionChain implements UIComponent {
     static optionChains: Map<string, OptionChain> = new Map();
@@ -49,7 +47,7 @@ export class OptionChain implements UIComponent {
             h_put_tbl.append(this.createRow('PE'));
         }
         this.container.self.append(h_call_tbl, h_put_tbl);
-        this.greeksCalc = new GreeksCalculator(this.parent.eventer!, this.parent.getProfileProperty('stockCode') as string);
+        this.greeksCalc = new GreeksCalculator(this.parent.eventer!, this.parent.getSymbolsByNames!(['FUT'])![0]!);
         this.setupListenersEx();
     }
 
@@ -63,13 +61,13 @@ export class OptionChain implements UIComponent {
         }
     }
 
-    handleContainerEvents(event: AppEvent<void>): void {
-        if (event.containerid !== this.container.self.id)
+    handleContainerEvent(message: EventMessage): void {
+        if (message.recipient !== this.container.self.id)
             return;
 
-        if (event.targetid === 'run-btn') {
+        if (message.key === 'run-btn') {
             this.isActive = true;
-        } else if (event.targetid === 'stop-btn') {
+        } else if (message.key === 'stop-btn') {
             this.isActive = false;
         }
     }
@@ -122,8 +120,8 @@ export class OptionChain implements UIComponent {
             }
         });
 
-        this.container.addEventListener('tgpanel', (event: Event) => {
-            this.handleContainerEvents(event as AppEvent<void>);
+        this.container.addEventListener('tgpanel', (event: CustomEventInit<EventMessage>) => {
+            this.handleContainerEvent(event.detail!);
         });
     }
 
@@ -146,7 +144,7 @@ export class OptionChain implements UIComponent {
             if (rows.length !== 0) {
                 const symbols = Array.from(rows).map((r: HTMLTableRowElement) => r.title) as string[];
                 symbols.push('ST');
-                this.parent.eventer?.appEventDispatch(new AppEvent('options-chart', this.container.self.id, clicked.id, symbols));
+                this.parent.eventer!.dispatchEvent(new CustomEvent('options-chart', { detail: { recipient: tg_1_tabs[1] as string, key: clicked.id, value: symbols } }));
             }
         }
     }
@@ -155,7 +153,7 @@ export class OptionChain implements UIComponent {
         const symbol = parent.title;
         const action = clicked.innerText;
 
-        this.parent.newOrder(symbol, action as ORDERACTION);
+        this.parent.newOrder(symbol, action as ACTION);
     }
 
     private onUQuote(q: Quote) {

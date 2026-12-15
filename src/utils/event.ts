@@ -1,3 +1,4 @@
+/*
 export class AppEvent<T> extends CustomEvent<T> {
     containerid: string;
     targetid: string;
@@ -14,3 +15,4 @@ const AppEvents = {
     LOAD_BT_ORDER: 'load_bt_order',
     OTHER_BT_ORDER: 'other_bt_order'
 }
+*/

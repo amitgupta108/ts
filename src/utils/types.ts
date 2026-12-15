@@ -63,12 +63,12 @@ export interface ExQuote extends Quote {
     scrip: Scrip
 }
 
-export const ORDERACTION = {
+export const ACTION = {
     BUY: 'B',
     SELL: 'S'
 } as const;
 
-export type ORDERACTION = typeof ORDERACTION[keyof typeof ORDERACTION];
+export type ACTION = typeof ACTION[keyof typeof ACTION];
 
 export const ORDERTYPE = {
     MARKET: 'MKT',
@@ -99,7 +99,7 @@ export interface Order {
     strategy: string,
     product: string;
     symbol: string;
-    action: ORDERACTION;
+    action: ACTION;
     quantity: number;
     filled_q?: number;
     pricedAt?: number;
@@ -147,4 +147,10 @@ export interface ChartLayout {
     pricescale: string,
     ema: boolean,
     label?: string
+}
+
+export interface EventMessage {
+    recipient: string,
+    key: string,
+    value: string | string[]
 }

@@ -5,19 +5,21 @@ import { OrderWindow } from '../comp/orderwindow.js';
 import { Layout } from "./layout.js";
 import { Positions } from '../comp/positions.js';
 import { Floater } from '../comp/html/floater.js';
-import { tg_1_id, tg_2_id, tg_3_id } from '../utils/constants.js';
+import { tg_1_id, tg_2_id, tg_3_id, tg_1_tabs, tg_3_tabs } from '../utils/constants.js';
 import { EventService } from '../services/eventservice.js';
 
-import type { AppProfile, ChartRequest, ORDERACTION, Order } from '../utils/types.js';
+import type { AppProfile, EventMessage, ACTION, Order } from '../utils/types.js';
 import { OrderList } from '../comp/orderlist.js';
 
 import { TVChart } from '../entity/tvchart.js';
 import type { UIComponent } from '../utils/interfaces.js';
+import { Bar } from '../comp/bar.js';
 
 export class UIApp {
     parent: TPWebApp;
     profile?: AppProfile;
     navbar: NavBar;
+    infobar: Bar;
     layout: Layout;
     tg_1_components: UIComponent[] = [];
     tg_2_components: UIComponent[] = [];
@@ -29,8 +31,9 @@ export class UIApp {
 
     constructor(parent: TPWebApp) {
         this.parent = parent;
-        this.layout = new Layout([tg_1_id, tg_2_id, tg_3_id], this);
+        this.layout = new Layout([tg_1_id, tg_2_id, tg_3_id]);
         this.navbar = new NavBar('nav-bar', this);
+        this.infobar = new Bar('left-top-pane', this);
     }
 
     init(profile: AppProfile, isConnected: boolean) {
@@ -42,13 +45,18 @@ export class UIApp {
         this.navbar.init(profile);
         this.navbar.connected(isConnected);
 
-        const tg_1_tabs = ["Chart1", "Chart2"];
+        this.eventer.addEventListener('infobar', (e: CustomEventInit<EventMessage>) => {
+            if (e.detail?.key === 'authcode') {
+                this.parent.brokerlogin(e.detail.value! as string);
+            }
+        })
+        this.infobar.init();
+
         const tg_2_tabs = profile.oExpiries!;
-        const tg_3_tabs = ["Positions", "Orderbook", "NetPosition"];
-        this.layout.init(profile, [tg_1_tabs, tg_2_tabs, tg_3_tabs]);
+        this.layout.init([tg_1_tabs, tg_2_tabs, tg_3_tabs], this.eventer);
         this.tg1_load(tg_1_tabs);
         this.tg2_load(tg_2_tabs);
-        //this.tg3_load();
+        this.tg3_load(tg_3_tabs);
 
         this.order_window = new OrderWindow('order-window', this);
         this.order_window.init();
@@ -90,6 +98,12 @@ export class UIApp {
         const tg3_tab2 = new OrderList('ORDERLIST', `${tg_3_id}_${labels[1]}_content`, this);
         this.tg_3_components.push(tg3_tab2);
         tg3_tab2.init();
+
+        this.eventer?.addEventListener(`${tg_3_id}_tgpanel`, (event: CustomEventInit<EventMessage>) => {
+            const msg = event.detail as EventMessage;
+            if (msg.key === 'load-btn')
+                this.parent.orderbook();
+        });
     }
 
     getProfileProperty(property: "stockCode" | "fExpiry" | "oExpiries" | "appid"): number | string | undefined | string[] {
@@ -121,10 +135,10 @@ export class UIApp {
     }
 
     newOrder(symbol: string, action: string) {
-        this.order_window?.newOrder(symbol, action as ORDERACTION);
+        this.order_window?.newOrder(symbol, action as ACTION);
     }
 
-    newOrderMulti(symbol: string, action: ORDERACTION, quantity: number) {
+    newOrderMulti(symbol: string, action: ACTION, quantity: number) {
         this.order_window?.createOrder(symbol, action, quantity);
         (document.getElementById('order-window') as HTMLDivElement).style.display = 'none';
     }
@@ -176,16 +190,6 @@ export class UIApp {
         this.order_window?.hide();
     }
 
-    private loadStrategyChart() {
-        this.layout.getChartGroup().switchTabs('Chart2');
-        const expiry = this.layout.getOCGroup().getActiveTabLabel()
-
-        const symbols: string[] = OptionChain.optionChains.get(expiry)!.getHighlightedRowSymbols();
-        const requests = this.chartRequests(symbols);
-        //this.options_chart?.load(requests);
-        this.requestHistory(symbols);
-    }
-
     notifyEvent(event: Event, tg_id: string) {
         if (tg_id === tg_1_id) {
             const clicked = event.target as HTMLButtonElement;
@@ -198,11 +202,6 @@ export class UIApp {
             const clicked = event.target as HTMLButtonElement;
             if (clicked.innerText.toUpperCase() === 'C')
                 this.requestExpiries();
-        }
-        else if (tg_id === tg_3_id) {
-            const clicked = event.target as HTMLButtonElement;
-            if (clicked.innerText.toUpperCase() === 'C')
-                this.orderbook();
         }
     }
 
@@ -221,17 +220,5 @@ export class UIApp {
     filterOrders(shortname: string) {
         //this.orderlist?.filterOrders(shortname);
         this.layout.getPositionsGroup().switchTabs('Orderbook');
-    }
-
-    private chartRequests(symbols: string[]) {
-        const requests: ChartRequest[] = [];
-
-        symbols.forEach((symbol, i) => {
-            requests.push({
-                symbol: symbol as string, visible: true, paneIndex: 0 as number,
-                pricescale: ((i + 1) % 2) == 0 ? 'left' : 'right'
-            });
-        });
-        return requests;
     }
 }

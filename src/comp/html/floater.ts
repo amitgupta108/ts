@@ -1,6 +1,5 @@
 import type { Container, UIComponent } from "../../utils/interfaces.js";
-import type { FloaterDimension } from "../../utils/types.js";
-import { FloaterDefault } from "../../utils/constants.js";
+import type { FloaterDimension, EventMessage } from "../../utils/types.js";
 
 export class Floater implements Container {
     self: HTMLDivElement;
@@ -147,6 +146,10 @@ export class Floater implements Container {
             window.addEventListener('pointermove', onPointerMove);
             window.addEventListener('pointerup', onPointerUp);
         });
+    }
+
+    handleComponentEvent(message: EventMessage): void {
+
     }
 
     addComponent(comp: UIComponent, heading: string) {

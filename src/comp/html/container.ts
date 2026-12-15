@@ -1,5 +1,5 @@
 import type { Container } from '../../utils/interfaces.js'
-import { AppEvent } from '../../utils/event.js';
+import type { EventMessage } from '../../utils/types.js';
 
 export class HTMLContainer extends EventTarget implements Container {
 
@@ -29,7 +29,7 @@ export class HTMLContainer extends EventTarget implements Container {
         this.self = div;
     }
 
-    notifyEvent(type: string, targetid: string): void {
-        this.dispatchEvent(new AppEvent(type, this.self.id, targetid));
+    handleComponentEvent(message: EventMessage): void {
+
     }
 }

@@ -1,43 +1,43 @@
-import { EventService } from '../services/eventservice.js'
-import type { AppProfile } from '../utils/types';
 import { UIApp } from '../app/ui.js';
+import { HTMLContainer } from './html/container.js';
+import type { UIComponent } from '../utils/interfaces.js';
+import type { AppProfile, EventMessage } from '../utils/types';
 
-export class NavBar {
+export class NavBar implements UIComponent {
     private parent: UIApp;
-    private self: HTMLDivElement;
     private btns: HTMLButtonElement[] = [];
     private labels: HTMLLabelElement[] = [];
-    private profile?: AppProfile;
+    container: HTMLContainer;
 
     constructor(id: string, parent: UIApp) {
         this.parent = parent;
-        this.self = document.getElementById(id) as HTMLDivElement;
+        this.container = HTMLContainer.getInstance(id);
         const appHeading = document.createElement('h2');
         appHeading.textContent = "TradezY";
-        this.self.appendChild(appHeading);
+        this.container.self.appendChild(appHeading);
         this.scaffold();
     }
 
     private scaffold() {
         const btn_set_1_div = document.createElement('div');
-        btn_set_1_div.classList.add('navbar-btn-set');
+        btn_set_1_div.classList.add('bar-btn-set');
 
         const html_btn_set_1 = this.itemSet(
             [{ key: 'connect', type: 'button', text: 'Connect' },
             { key: 'start', type: 'button', text: 'Start' }]
         );
         btn_set_1_div.append(...html_btn_set_1);
-        this.self.appendChild(btn_set_1_div);
+        this.container!.self.appendChild(btn_set_1_div);
 
         const btn_set_2_div = document.createElement('div');
-        btn_set_2_div.classList.add('navbar-btn-set');
+        btn_set_2_div.classList.add('bar-btn-set');
 
         const html_btn_set_2 = this.itemSet(
             [{ key: 'golive', type: 'button', text: 'Go Live' },
             { key: 'disconnect', type: 'button', text: 'Disconnect' }]
         );
         btn_set_2_div.append(...html_btn_set_2);
-        this.self.appendChild(btn_set_2_div);
+        this.container!.self.appendChild(btn_set_2_div);
 
         const ticker = document.createElement('div');
         ticker.classList.add('ticker');
@@ -51,16 +51,16 @@ export class NavBar {
             { key: 'latency', type: 'label', text: 'Latency' },
             { key: 'sconnect', type: 'label', text: '@' }
         ]));
-        this.self.appendChild(ticker);
+        this.container!.self.appendChild(ticker);
 
         const exit_btn = document.createElement('button');
         exit_btn.id = 'navbar-exit-btn';
-        exit_btn.classList.add('navbar-btn');
+        exit_btn.classList.add('bar-btn');
         exit_btn.innerText = 'Exit';
         exit_btn.addEventListener('click', (e) => this.onClick(e, exit_btn));
-        this.self.appendChild(exit_btn);
+        this.container!.self.appendChild(exit_btn);
 
-        this.btns = Array.from(this.self.getElementsByTagName('button'));
+        this.btns = Array.from(this.container!.self.getElementsByTagName('button'));
         this.labels = Array.from(ticker.getElementsByTagName('label'));
     }
 
@@ -86,7 +86,7 @@ export class NavBar {
             } else {
                 item.innerText = control.text;
                 item.id = `navbar-${control.key}-btn`;
-                item.classList.add('navbar-btn');
+                item.classList.add('bar-btn');
                 item.addEventListener('click', (e) => this.onClick(e, item as HTMLButtonElement));
                 item_set.push(item);
             }
@@ -95,8 +95,6 @@ export class NavBar {
     }
 
     init(profile: AppProfile) {
-        this.profile = profile;
-
         this.labels.find(x => x.id === 'navbar-stock-lbl')!.textContent = profile.stockCode;
         this.labels.find(x => x.id === 'navbar-date-lbl')!.textContent = new Date(profile.simStartTime).toLocaleDateString()
 
@@ -113,6 +111,10 @@ export class NavBar {
             label.innerText = 'LIVE';
         }
         this.setupListenersEx();
+    }
+
+    handleContainerEvent(message: EventMessage): void {
+
     }
 
     private setupListenersEx() {

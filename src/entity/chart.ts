@@ -2,7 +2,7 @@
 import { createChart, darkTheme } from 'openalgo-charts';
 import type { Chart, SeriesApi, PriceScaleId } from 'openalgo-charts';
 import { EMA } from 'openalgo-charts/indicators';
-import type { Quote, OHLC, ChartRequest } from "../utils/types.js";
+import type { Quote, OHLC, ChartRequest, EventMessage } from "../utils/types.js";
 import { Strategy } from "../comp/strategy.js";
 import { EventService } from "../services/eventservice.js";
 import type { Container, UIComponent } from "../utils/interfaces.js";
@@ -35,7 +35,7 @@ export class ChartInstance implements UIComponent {
         });
     }
 
-    handleContainerEvents(event: Event): void {
+    handleContainerEvent(message: EventMessage): void {
     }
 
     load(requests: ChartRequest[], reuse: boolean = true) {

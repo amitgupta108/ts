@@ -75,6 +75,10 @@ export class TPWebApp {
         this.serverRef?.cancelOrder(orderid);
     }
 
+    brokerlogin(authcode: string) {
+        this.serverRef?.brokerlogin(authcode);
+    }
+
     exit() {
         this.serverRef.exit();
     }

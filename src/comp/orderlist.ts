@@ -1,7 +1,7 @@
 import { UIApp } from "../app/ui.js";
 import { EventService } from "../services/eventservice.js";
 import { RowFactory } from "../utils/factory.js";
-import { ORDERSTATE, ORDERACTION, type Order } from "../utils/types.js";
+import { ORDERSTATE, ACTION, type Order, type EventMessage } from "../utils/types.js";
 import { HTMLContainer } from "../comp/html/container.js";
 import type { UIComponent } from "../utils/interfaces.js";
 
@@ -27,7 +27,7 @@ export class OrderList implements UIComponent {
         this.setupListenersEx();
     }
 
-    handleContainerEvents(event: Event): void {
+    handleContainerEvent(message: EventMessage): void {
 
     }
 
@@ -78,7 +78,7 @@ export class OrderList implements UIComponent {
 
             if (!(scrip === undefined || scrip === '') && row.style.display === 'flex') {
                 const qty: number = row.cells[7]?.textContent === 'C' ? Number(row.cells[3]?.textContent) : 0;
-                tqty += qty * (row.cells[2]?.textContent === ORDERACTION.BUY ? 1 : -1);
+                tqty += qty * (row.cells[2]?.textContent === ACTION.BUY ? 1 : -1);
                 row.cells[5]!.textContent = String(tqty);
             }
             else {
@@ -130,10 +130,10 @@ export class OrderList implements UIComponent {
             const time = order.exec_t ?? order.submit_t;
             cells[1]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
             cells[2]!.textContent = order.action;
-            cells[3]!.textContent = String(order.filled_q); // + '/' + order.quantity;
+            cells[3]!.textContent = String(order.filled_q ?? 0); // + '/' + order.quantity;
             cells[4]!.textContent = order.ordertype.slice(0, 1).toUpperCase();
             cells[6]!.textContent = (order.state === ORDERSTATE.OPENED ? order.lmt_price :
-                order.state === ORDERSTATE.CANCELLED ? 0 : order.pricedAt)?.toFixed(2) ?? '';
+                order.state === ORDERSTATE.CANCELLED ? 0 : order.pricedAt ?? 0)?.toFixed(2) ?? '';
             cells[7]!.textContent = order.state.slice(0, 1).toUpperCase();
             if (order.state === ORDERSTATE.OPENED)
                 this.cancelDialog(cells[8] as HTMLTableCellElement);

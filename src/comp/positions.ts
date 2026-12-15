@@ -1,6 +1,5 @@
-import type { Order, Quote } from "../utils/types.js";
-import { ORDERACTION } from "../utils/types.js";
-import { EventService } from "../services/eventservice.js";
+import type { Order, Quote, EventMessage } from "../utils/types.js";
+import { ACTION } from "../utils/types.js";
 import { UIApp } from "../app/ui.js";
 import { Position } from "../entity/position.js";
 import { LOT_SIZE } from "../utils/constants.js";
@@ -34,8 +33,8 @@ export class Positions implements UIComponent {
         this.setupListnersEx();
     }
 
-    handleContainerEvents(event: Event): void {
-        console.log(event);
+    handleContainerEvent(message: EventMessage): void {
+
     }
 
     private header() {
@@ -102,7 +101,7 @@ export class Positions implements UIComponent {
         });
 
         this.parent.eventer!.addEventListener('order', (e: Event) => {
-            const order = (e as CustomEvent<Order>).detail;
+            const order = (e as CustomEvent).detail;
             this.handleOrder(order);
         });
 
@@ -125,7 +124,7 @@ export class Positions implements UIComponent {
                 const checkbox = cb as HTMLInputElement;
                 const symbol = (checkbox.parentNode!.parentNode! as HTMLTableRowElement).title;
                 const p = this.positions.get(symbol)!;
-                const action = Math.sign(p.open.quantity) === 1 ? ORDERACTION.SELL : ORDERACTION.BUY;
+                const action = Math.sign(p.open.quantity) === 1 ? ACTION.SELL : ACTION.BUY;
                 const quantity = Math.abs(p.open.quantity) / (LOT_SIZE[this.parent.getProfileProperty('stockCode') as keyof typeof LOT_SIZE]);
                 this.parent.newOrderMulti(symbol, action, quantity);
                 checkbox.checked = false;

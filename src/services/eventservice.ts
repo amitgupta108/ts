@@ -1,4 +1,3 @@
-import type { AppEvent } from "../utils/event.js";
 import type { Quote, Scrip, OptionType, ExQuote, AppProfile } from "../utils/types.js";
 
 export class EventService extends EventTarget {
@@ -13,7 +12,7 @@ export class EventService extends EventTarget {
 
     }
 
-    appEventDispatch(event: AppEvent<any>) {
+    appEventDispatch(event: CustomEvent) {
         this.dispatchEvent(event);
     }
 

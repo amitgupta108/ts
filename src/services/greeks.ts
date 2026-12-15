@@ -12,11 +12,13 @@ export class GreeksCalculator {
     expiryTimestampCache = new Map();
     ultp: number = 0;
     eventer: EventService;
+    underlying: string;
 
     constructor(eventer: EventService, ulSymbol: string) {
         this.eventer = eventer;
+        this.underlying = ulSymbol;
         this.eventer.addEventListener('quote', (event: any) => {
-            if (event.detail.symbol === ulSymbol)
+            if (event.detail.symbol === this.underlying)
                 this.ultp = event.detail.ltp;
         });
     }

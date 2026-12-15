@@ -1,21 +1,20 @@
 import type { BookedPosition, OpenPosition, Order, Quote } from "../utils/types.js";
-import { ORDERACTION, ORDERSTATE } from "../utils/types.js";
+import { ACTION, ORDERSTATE } from "../utils/types.js";
 import { RowFactory } from "../utils/factory.js";
 import { UIApp } from "../app/ui.js";
-import { EventService } from "../services/eventservice.js";
 import type { HTMLContainer } from "../comp/html/container.js";
-
+import { tg_3_id, tg_3_tabs } from "../utils/constants.js";
 const decimal2 = ['realized_pl', 'avg_price', 'ltp', 'unrealized_pl', 'total_pl'];
 
 export class Position {
     symbol: string;
     parent: UIApp;
     container: HTMLContainer;
+    row?: HTMLTableRowElement;
+    orders: Map<string, Order> = new Map<string, Order>();
+
     booked: BookedPosition = { buyv: 0, sellv: 0, quantity: 0 };
     open: OpenPosition = { quantity: 0, pnl: 0, avgprice: 0 };
-    state: string = "initial";
-    orders: Map<string, Order> = new Map<string, Order>();
-    row?: HTMLTableRowElement;
 
     row_fields = {
         scrip: 1, booked_qty: 3, realized_pl: 4, avg_price: 5,
@@ -53,9 +52,8 @@ export class Position {
 
         this.row!.addEventListener('click', (e) => {
             e.stopPropagation();
-            if ((e.target as HTMLButtonElement).id === 'order-display-btn') {
-                this.parent.filterOrders(this.value('scrip')!);
-            }
+            if ((e.target as HTMLButtonElement).id === 'order-display-btn')
+                this.parent.eventer?.dispatchEvent(new CustomEvent('tg-tab-change', { detail: { tg: tg_3_id, key: tg_3_tabs[1], value: this.symbol } }));
         }, true);
 
     }
@@ -111,7 +109,7 @@ export class Position {
         });
 
         for (const order of completed) {
-            if (order.action === ORDERACTION.BUY) {
+            if (order.action === ACTION.BUY) {
                 buyq += order.filled_q!;
                 buyv += order.filled_q! * order.pricedAt!;
             } else {
