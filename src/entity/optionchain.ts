@@ -3,8 +3,9 @@ import { HTMLContainer } from "../comp/html/container.js";
 import { RowFactory } from '../utils/factory.js';
 import { GreeksCalculator } from '../services/greeks.js';
 import { STRIKE_SIZE, tg_1_tabs } from '../utils/constants.js';
+import { ORDERTYPE } from '../utils/types.js';
 import type { UIComponent } from '../utils/interfaces.js';
-import type { Quote, ExQuote, ACTION, EventMessage } from '../utils/types.js';
+import type { TOrder, Quote, ACTION, EventMessage } from '../utils/types.js';
 
 export class OptionChain implements UIComponent {
     static optionChains: Map<string, OptionChain> = new Map();
@@ -87,7 +88,7 @@ export class OptionChain implements UIComponent {
         this.parent.eventer?.addEventListener('quote', (event: any) => {
             if (!this.container.self.checkVisibility()) return;
 
-            var q = event.detail as ExQuote;
+            var q = event.detail as Quote;
             if (this.row_map.has(q.symbol))
                 this.onQuote(q);
             else if (q.symbol === fSymbol)
@@ -150,10 +151,13 @@ export class OptionChain implements UIComponent {
     }
 
     private createOrder(clicked: HTMLElement, parent: HTMLTableRowElement) {
-        const symbol = parent.title;
-        const action = clicked.innerText;
-
-        this.parent.newOrder(symbol, action as ACTION);
+        const order: TOrder = {
+            symbol: parent.title,
+            action: clicked.innerText as ACTION,
+            quantity: 1,
+            ordertype: ORDERTYPE.MARKET,
+        };
+        this.parent.eventer?.dispatchEvent(new CustomEvent('neworders', { detail: [order] }));
     }
 
     private onUQuote(q: Quote) {
@@ -183,7 +187,7 @@ export class OptionChain implements UIComponent {
         row.title = symbol;
     }
 
-    private onQuote(q: ExQuote): void {
+    private onQuote(q: Quote): void {
         const row = this.row_map.get(q.symbol) as HTMLTableRowElement;
 
         if (row !== undefined) {

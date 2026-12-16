@@ -8,8 +8,8 @@ export class RowFactory {
 
 	static row_fields = {
 		orderdisplay: {
-			Scrip: 20, Time: 20, Action: 5, O_Qty: 14, Type: 5,
-			P_Qty: 14, Price: 14, Status: 5, Exit: 5
+			Scrip: 20, Trade: 5, Time: 20, Action: 5, O_Qty: 14, Type: 5,
+			P_Qty: 14, Price: 14, Status: 5
 		}
 	};
 

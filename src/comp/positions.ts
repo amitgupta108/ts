@@ -1,5 +1,5 @@
-import type { Order, Quote, EventMessage } from "../utils/types.js";
-import { ACTION } from "../utils/types.js";
+import type { TOrder, Order, Quote, EventMessage } from "../utils/types.js";
+import { ACTION, ORDERTYPE } from "../utils/types.js";
 import { UIApp } from "../app/ui.js";
 import { Position } from "../entity/position.js";
 import { LOT_SIZE } from "../utils/constants.js";
@@ -7,14 +7,13 @@ import type { UIComponent } from "../utils/interfaces.js";
 import { HTMLContainer } from "./html/container.js";
 
 export class Positions implements UIComponent {
-    positions: Map<string, Position>;
+    private sound: HTMLAudioElement = new Audio('dist/assets/ordersubmit.wav');
+    private positions: Map<string, Position> = new Map<string, Position>();
+    private parent: UIApp;
+    private pl_fields_ref?: HTMLTableCellElement[];
     container: HTMLContainer;
-    parent: UIApp;
-    pl_fields_ref?: HTMLTableCellElement[];
-    stockCode?: string;
 
     constructor(id: string, parent: UIApp) {
-        this.positions = new Map<string, Position>();
         this.parent = parent;
         this.container = HTMLContainer.getInstance(id);
         this.pl_fields_ref = new Array(3);
@@ -101,6 +100,7 @@ export class Positions implements UIComponent {
         });
 
         this.parent.eventer!.addEventListener('order', (e: Event) => {
+            this.sound.play();
             const order = (e as CustomEvent).detail;
             this.handleOrder(order);
         });
@@ -120,18 +120,19 @@ export class Positions implements UIComponent {
             event.stopPropagation();
             const checkboxes = tbody.querySelectorAll(`input[type="checkbox"]:checked`);
 
+            const orders = [] as TOrder[];
             checkboxes.forEach((cb: Element) => {
                 const checkbox = cb as HTMLInputElement;
                 const symbol = (checkbox.parentNode!.parentNode! as HTMLTableRowElement).title;
                 const p = this.positions.get(symbol)!;
                 const action = Math.sign(p.open.quantity) === 1 ? ACTION.SELL : ACTION.BUY;
                 const quantity = Math.abs(p.open.quantity) / (LOT_SIZE[this.parent.getProfileProperty('stockCode') as keyof typeof LOT_SIZE]);
-                this.parent.newOrderMulti(symbol, action, quantity);
+                orders.push({ symbol: symbol, action: action, quantity: quantity, ordertype: ORDERTYPE.LIMIT } as TOrder);
                 checkbox.checked = false;
             });
             pos_exit_btn.disabled = true;
             (this.container.self.querySelector('#exit-all-cb') as HTMLInputElement).checked = false;
-            this.parent.showOrderWindow();
+            this.parent.eventer!.dispatchEvent(new CustomEvent('neworders', { detail: orders }));
         });
 
         const select_all_cb = this.container.self.querySelector('#exit-all-cb') as HTMLInputElement;

@@ -10,7 +10,7 @@ export class Position {
     symbol: string;
     parent: UIApp;
     container: HTMLContainer;
-    row?: HTMLTableRowElement;
+    row: HTMLTableRowElement;
     orders: Map<string, Order> = new Map<string, Order>();
 
     booked: BookedPosition = { buyv: 0, sellv: 0, quantity: 0 };
@@ -22,6 +22,7 @@ export class Position {
     } as { [key: string]: number };
 
     constructor(symbol: string, container: HTMLContainer, parent: UIApp) {
+        this.row = RowFactory.create(RowFactory.templates.position) as HTMLTableRowElement;
         this.symbol = symbol;
         this.container = container;
         this.parent = parent;
@@ -29,7 +30,6 @@ export class Position {
     }
 
     init() {
-        this.row = RowFactory.create(RowFactory.templates.position) as HTMLTableRowElement;
         this.row.title = this.symbol;
         this.value('scrip', this.parent.eventer!.getScrip(this.symbol).name);
         this.container.self.querySelector('tbody')!.append(this.row);

@@ -93,18 +93,21 @@ export const ORDERSTATE = {
 
 export type ORDERSTATE = typeof ORDERSTATE[keyof typeof ORDERSTATE];
 
-export interface Order {
+export type TOrder = {
+    symbol: string;
+    action: ACTION;
+    quantity: number;
+    ordertype: ORDERTYPE;
+}
+
+export interface Order extends TOrder {
     appid: string,
     stockCode: string,
     strategy: string,
     product: string;
-    symbol: string;
-    action: ACTION;
-    quantity: number;
     filled_q?: number;
     pricedAt?: number;
     orderid: string;
-    ordertype: ORDERTYPE;
     lmt_price?: number;
     trg_price?: number;
     state: ORDERSTATE;

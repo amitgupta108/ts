@@ -13,13 +13,13 @@
     /* 3. Positions the div relative to its parent .hover-cell. */
     top: 5px;
     /* Adjust positioning as needed */
-    left: 16px;
+    left: 20px;
     /* Positions the div to the right of the cell */
     z-index: 200;
     /* 4. Ensures the div appears above other content. */
     height: 18px;
     justify-items: stretch;
-    width: 72px;
+    width: 80px;
 }
 
 .hover-cell:hover .hover-content {

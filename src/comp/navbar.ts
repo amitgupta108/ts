@@ -96,7 +96,7 @@ export class NavBar implements UIComponent {
 
     init(profile: AppProfile) {
         this.labels.find(x => x.id === 'navbar-stock-lbl')!.textContent = profile.stockCode;
-        this.labels.find(x => x.id === 'navbar-date-lbl')!.textContent = new Date(profile.simStartTime).toLocaleDateString()
+        this.labels.find(x => x.id === 'navbar-date-lbl')!.textContent = new Date(profile.simStartTime ?? Date.now()).toLocaleDateString()
 
         const label = this.labels.find(x => x.id === 'navbar-mode-lbl')!;
         if (profile.mode === 'HISTORY') {
@@ -142,24 +142,12 @@ export class NavBar implements UIComponent {
 
     private onClick(e: Event, btn: HTMLButtonElement) {
         if (btn.id === "navbar-connect-btn") {
-            this.onClickConnect();
+            this.parent.connect();
         } else if (btn.id === "navbar-start-btn") {
-            this.onClickStart();
+            this.parent.start();
         } else if (btn.id === "navbar-exit-btn") {
-            this.onClickExit();
+            this.parent.exit();
         }
-    }
-
-    private onClickConnect() {
-        this.parent.connect();
-    }
-
-    private onClickStart() {
-        this.parent.start();
-    }
-
-    private onClickExit() {
-        this.parent.exit();
     }
 
     enableButton(name: string) {

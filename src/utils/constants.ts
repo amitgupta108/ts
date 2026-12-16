@@ -36,7 +36,7 @@ export const LOT_SIZE = {
 
 export const FloaterDefault: FloaterDimension = {
     isDraggable: true,
-    isResizable: false,
+    isResizable: true,
     top: 40,
     left: 420,
     width: 420,

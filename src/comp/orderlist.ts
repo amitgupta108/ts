@@ -4,6 +4,8 @@ import { RowFactory } from "../utils/factory.js";
 import { ORDERSTATE, ACTION, type Order, type EventMessage } from "../utils/types.js";
 import { HTMLContainer } from "../comp/html/container.js";
 import type { UIComponent } from "../utils/interfaces.js";
+import { tg_3_id, tg_3_tabs } from '../utils/constants.js';
+import { TradeButtons } from "../custom/tradebuttons.js";
 
 export class OrderList implements UIComponent {
     name: string;
@@ -40,6 +42,26 @@ export class OrderList implements UIComponent {
         return thead;
     }
 
+    private selector(symbols: string[]) {
+        const header_row = this.container.self.querySelector('thead')?.querySelector('tr');
+        header_row!.innerHTML = '';
+
+        const refresh_btn = document.createElement('button');
+        refresh_btn.innerText = 'Refresh';
+        refresh_btn.classList.add('barely-raised-btn');
+        header_row!.appendChild(refresh_btn);
+
+        for (const s of symbols) {
+            const btn = document.createElement('button');
+            btn.title = s;
+            btn.innerText = this.parent.eventer!.getScrip(s).name ?? '';
+            btn.classList.add('barely-raised-btn');
+            header_row!.appendChild(btn);
+        }
+
+        this.setupListener(header_row!);
+    }
+
     private setupListener(header_row: HTMLTableRowElement) {
         const btns = header_row!.querySelectorAll('button');
         for (const btn of btns) {
@@ -47,9 +69,9 @@ export class OrderList implements UIComponent {
                 e.stopPropagation();
                 const clicked = e.target as HTMLElement;
                 if (clicked.innerText === "Refresh")
-                    this.orderRows(this.orders);
+                    this.orderRows();
                 else
-                    this.filterOrders(clicked.innerText);
+                    this.orderRows(clicked.title);
             }, true);
         }
     }
@@ -64,47 +86,35 @@ export class OrderList implements UIComponent {
             const orders = (e as CustomEvent).detail as Order[];
             this.listOrdersAll(orders);
         });
-    }
 
-    filterOrders(scrip: string) {
-        const rows = this.container.self.querySelector('tbody')?.querySelectorAll('tr') as NodeListOf<HTMLTableRowElement>;
-        if (this.orderRows.length !== rows.length)
-            this.orderRows(this.orders);
-
-        let tqty = 0;
-        rows?.forEach((row: HTMLTableRowElement) => {
-            const display = ((row.cells[0] as HTMLTableCellElement).textContent === scrip) ? 'flex' : 'none';
-            row.style.display = display;
-
-            if (!(scrip === undefined || scrip === '') && row.style.display === 'flex') {
-                const qty: number = row.cells[7]?.textContent === 'C' ? Number(row.cells[3]?.textContent) : 0;
-                tqty += qty * (row.cells[2]?.textContent === ACTION.BUY ? 1 : -1);
-                row.cells[5]!.textContent = String(tqty);
-            }
-            else {
-                row.cells[5]!.textContent = '-';
-            }
+        this.parent.eventer?.addEventListener(`${tg_3_id}-tab-change`, (e: Event) => {
+            const message = (e as CustomEvent).detail;
+            if (message.recipient === this.name)
+                this.orderRows();
         });
     }
-
-    private selector(symbols: string[]) {
-        const header_row = this.container.self.querySelector('thead')?.querySelector('tr');
-        header_row!.innerHTML = '';
-
-        const refresh_btn = document.createElement('button');
-        refresh_btn.innerText = 'Refresh';
-        refresh_btn.classList.add('barely-raised-btn');
-        header_row!.appendChild(refresh_btn);
-
-        for (const s of symbols) {
-            const btn = document.createElement('button');
-            btn.innerText = this.parent.eventer!.getScrip(s).name ?? '';
-            btn.classList.add('barely-raised-btn');
-            header_row!.appendChild(btn);
+    /*
+        filterOrders(scrip: string) {
+            if (scrip === undefined || scrip === '')
+                return;
+    
+            const rows = this.container.self.querySelector('tbody')?.querySelectorAll('tr') as NodeListOf<HTMLTableRowElement>;
+            if (this.orders.length !== rows.length)
+                this.orderRows();
+    
+            let tqs = {} as { scrip: string, tqty: number = 0 };
+            rows?.forEach((row: HTMLTableRowElement) => {
+                const display = ((row.cells[0] as HTMLTableCellElement).textContent === scrip) ? 'flex' : 'none';
+                row.style.display = display;
+    
+                if (!row.style.display === 'flex') {
+                    const qty: number = row.cells[7]?.textContent === 'C' ? Number(row.cells[3]?.textContent) : 0;
+                    tqty += qty * (row.cells[2]?.textContent === ACTION.BUY ? 1 : -1);
+                    row.cells[5]!.textContent = String(tqty);
+                }
+            });
         }
-
-        this.setupListener(header_row!);
-    }
+    */
 
     private listOrdersAll(orders: Order[]) {
         this.orders = orders;
@@ -113,30 +123,43 @@ export class OrderList implements UIComponent {
         }))];
         if (symbols.length > 1)
             this.selector(symbols);
-        this.orderRows(orders);
+        this.orderRows();
     }
 
-    private orderRows(orders: Order[], options?: any) {
-
+    private orderRows(symbol?: string) {
         const tbody = this.container.self.querySelector('tbody') as HTMLTableSectionElement;
         tbody.innerHTML = '';
 
+        const orders = (symbol) ? this.orders.filter((order: Order) => {
+            return order.symbol === symbol;
+        }) : this.orders;
+
+        const tqs = {} as { [key: string]: number };
         orders.forEach((order: Order) => {
             const new_row = this.createRow();
             new_row.title = order.orderid;
+            tqs[order.symbol] = (tqs[order.symbol] ?? 0) + (order.filled_q ?? 0) * (order.action === ACTION.BUY ? 1 : -1);
 
             const cells = Array.from(new_row.children) as HTMLTableCellElement[];
             cells[0]!.textContent = this.parent.eventer!.getScrip(order.symbol).name ?? '';
+
+            //if (order.state === ORDERSTATE.OPENED)
+            //    this.cancelDialog(cells[8] as HTMLTableCellElement);
+            cells[1]?.classList.add('hover-cell');
+            const tradeButtons = new TradeButtons();
+            //tradeButtons.setAttribute('symbol', order.symbol);
+            //tradeButtons.setAttribute('host', this.container.self.id);
+            cells[1]?.appendChild(tradeButtons);
+
             const time = order.exec_t ?? order.submit_t;
-            cells[1]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
-            cells[2]!.textContent = order.action;
-            cells[3]!.textContent = String(order.filled_q ?? 0); // + '/' + order.quantity;
-            cells[4]!.textContent = order.ordertype.slice(0, 1).toUpperCase();
-            cells[6]!.textContent = (order.state === ORDERSTATE.OPENED ? order.lmt_price :
-                order.state === ORDERSTATE.CANCELLED ? 0 : order.pricedAt ?? 0)?.toFixed(2) ?? '';
-            cells[7]!.textContent = order.state.slice(0, 1).toUpperCase();
-            if (order.state === ORDERSTATE.OPENED)
-                this.cancelDialog(cells[8] as HTMLTableCellElement);
+            cells[2]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
+            cells[3]!.textContent = order.action;
+            cells[4]!.textContent = String(order.filled_q ?? 0); // + '/' + order.quantity;
+            cells[5]!.textContent = order.ordertype.slice(0, 1).toUpperCase();
+            cells[6]!.textContent = String(tqs[order.symbol] ?? 0);
+            cells[7]!.textContent = String((order.state === ORDERSTATE.OPENED ? order.lmt_price :
+                order.state === ORDERSTATE.CANCELLED ? 0 : order.pricedAt ?? 0));
+            cells[8]!.textContent = order.state.slice(0, 2).toUpperCase();
 
             this.container.self.querySelector('tbody')!.append(new_row);
         });

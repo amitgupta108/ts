@@ -32,7 +32,6 @@ export class Layout {
     init(tabids: [string[], string[], string[]], eventer: EventTarget) {
         this.chart_group.render(tabids[0], eventer);
         this.oc_group.render(tabids[1], eventer);
-        this.oc_group.createBasketToggle();
         this.positions_group.render(tabids[2], eventer);
 
         customElements.define('trade-buttons', TradeButtons);

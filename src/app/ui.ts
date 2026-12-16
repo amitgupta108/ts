@@ -88,6 +88,11 @@ export class UIApp {
             this.tg_2_components.push(tg2_tab2)
             tg2_tab2.init();
         }
+        this.eventer?.addEventListener(`${tg_2_id}_tgpanel`, (event: CustomEventInit<EventMessage>) => {
+            const msg = event.detail as EventMessage;
+            if (msg.key === 'load-btn')
+                this.parent.subscribe([`${this.profile!.stockCode}#optionchain#${msg.value}`] as string[]);
+        });
     }
 
     private tg3_load(labels: string[]) {
@@ -95,7 +100,7 @@ export class UIApp {
         this.tg_3_components.push(tg3_tab1);
         tg3_tab1.init();
 
-        const tg3_tab2 = new OrderList('ORDERLIST', `${tg_3_id}_${labels[1]}_content`, this);
+        const tg3_tab2 = new OrderList(`${tg_3_tabs[1]}`, `${tg_3_id}_${labels[1]}_content`, this);
         this.tg_3_components.push(tg3_tab2);
         tg3_tab2.init();
 
@@ -134,30 +139,12 @@ export class UIApp {
         this.parent.subscribe(symbols);
     }
 
-    newOrder(symbol: string, action: string) {
-        this.order_window?.newOrder(symbol, action as ACTION);
-    }
-
-    newOrderMulti(symbol: string, action: ACTION, quantity: number) {
-        this.order_window?.createOrder(symbol, action, quantity);
-        (document.getElementById('order-window') as HTMLDivElement).style.display = 'none';
-    }
-
     submitOrders(orders: Order[]) {
         this.parent.submitOrders(orders);
     }
 
-    orderbook() {
-        this.layout.getPositionsGroup().switchTabs('Orderbook');
-        this.parent.orderbook();
-    }
-
     cancelOrder(orderid: string) {
         this.parent.cancelOrder(orderid);
-    }
-
-    requestExpiries() {
-        this.parent.expiries();
     }
 
     newFloatingChart() {
@@ -180,41 +167,6 @@ export class UIApp {
         ];
         this.requestHistory(symbols);
         //this.parent.start();
-    }
-
-    showOrderWindow() {
-        this.order_window?.show();
-    }
-
-    hideOrderWindow() {
-        this.order_window?.hide();
-    }
-
-    notifyEvent(event: Event, tg_id: string) {
-        if (tg_id === tg_1_id) {
-            const clicked = event.target as HTMLButtonElement;
-            if (clicked.innerText.toUpperCase() === 'C')
-                this.requestHistory([this.profile!.stockCode + this.profile!.fExpiry + 'FUT']);
-            else if (clicked.innerText === '>')
-                this.newFloatingChart();
-        }
-        else if (tg_id === tg_2_id) {
-            const clicked = event.target as HTMLButtonElement;
-            if (clicked.innerText.toUpperCase() === 'C')
-                this.requestExpiries();
-        }
-    }
-
-    notifyServerEvent(e: { name: string, detail: string }) {
-
-    }
-
-    isBasketEnabled() {
-        return this.layout.getOCGroup().isBasketEnabled();
-    }
-
-    disableBasketToggle(flag: boolean) {
-        this.layout.getOCGroup().disableBasketToggle(flag);
     }
 
     filterOrders(shortname: string) {

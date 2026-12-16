@@ -14,6 +14,9 @@ export class TabGroup implements Container {
 		e.stopPropagation();
 		const target = e.target as HTMLDivElement;
 		this.switchTabs(target.textContent as string);
+
+		const lbl = this.getActiveTabLabel() as string;
+		this.eventer?.dispatchEvent(new CustomEvent(`${this.name}-tab-change`, { detail: { recipient: lbl, key: '' } }));
 	};
 
 	constructor(name: string, containerid: string) {
@@ -26,25 +29,9 @@ export class TabGroup implements Container {
 		this.self.appendChild(this.label_group);
 	}
 
-	createBasketToggle(): void {
-		let toggle = document.createElement('input');
-		toggle.type = 'checkbox';
-		toggle.id = 'basket-toggle';
-
-		let span = document.createElement('span');
-		span.classList.add('slider');
-		span.classList.add('round');
-
-		const label = document.createElement('label');
-		label.classList.add('switch');
-		label.append(toggle, span);
-
-		this.label_group.querySelector('.action-tab')!.prepend(label);
-	}
-
 	render(names: string[], eventer: EventTarget) {
 		this.eventer = eventer;
-		this.eventer.addEventListener('tg-tab-change', (e: Event) => {
+		this.eventer.addEventListener(`${this.name}-change-tab`, (e: Event) => {
 			if ((e as CustomEvent).detail.tg === this.name)
 				this.handleComponentEvent((e as CustomEvent).detail);
 		});
@@ -75,9 +62,10 @@ export class TabGroup implements Container {
 
 	private options(): void {
 		const action_tab = document.createElement('div');
-
 		action_tab.classList.add('action-tab');
-		for (let i = 0; i < this.labels.length; i++) {
+
+		const panel_btns = 3;
+		for (let i = 0; i < panel_btns; i++) {
 			const btn = document.createElement('button');
 			btn.addEventListener('click', (e: MouseEvent) => {
 				this.handleEvent(btn.id as string);
@@ -93,7 +81,7 @@ export class TabGroup implements Container {
 
 	handleEvent(btnid: string) {
 		let c = this.getActiveContainer() as HTMLContainer;
-		this.eventer!.dispatchEvent(new CustomEvent(`${this.name}_tgpanel`, { detail: { recipient: c.self.id, key: btnid } }));
+		this.eventer!.dispatchEvent(new CustomEvent(`${this.name}_tgpanel`, { detail: { recipient: c.self.id, key: btnid, value: this.getActiveTabLabel() } }));
 	}
 
 	handleComponentEvent(message: EventMessage): void {
@@ -116,12 +104,8 @@ export class TabGroup implements Container {
 		return document.getElementById(`${this.name}_${name}_content`) as HTMLDivElement | null;
 	}
 
-	getActiveContentPane(): HTMLDivElement {
-		const c = this.self.querySelector('.active-content') as HTMLDivElement;
-		if (c)
-			return c;
-
-		throw new Error(`No active content pane found in ${this.self.id}`);
+	getActiveContentPane(): HTMLDivElement | undefined {
+		return this.self.querySelector('.active-content') as HTMLDivElement;
 	}
 
 	getActiveTabLabel(): string {
@@ -159,17 +143,5 @@ export class TabGroup implements Container {
 
 		this.getContentPaneforTab(name).classList.add('active-content');
 		(this.getTabByLabel(name) as HTMLElement).classList.add('active-label');
-	}
-
-	isBasketEnabled(): boolean {
-		return (this.self.querySelector('#basket-toggle') as HTMLInputElement).checked;
-	}
-
-	disableBasketToggle(flag: boolean) {
-		(this.self.querySelector('#basket-toggle') as HTMLInputElement).disabled = flag;
-	}
-
-	addEventListener(type: string, listener: EventListenerObject): void {
-		this.self.addEventListener(type, listener);
 	}
 }

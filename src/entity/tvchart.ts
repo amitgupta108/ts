@@ -10,10 +10,10 @@ import { tg_1_id, tg_1_tabs } from '../utils/constants.js';
 const nTVtime = (time: number) => time + 330 * 60;
 const sTVtime = (time: string) => new Date(time).getTime() / 1000 + 330 * 60;
 
-const ema_alpha = 2 / 21;
-const ema_beta = 1 - ema_alpha;
+const ema_beta = 2 / 21;
+const ema_alpha = 1 - ema_beta;
 const ema = (previous: number, current: number) => {
-    return ema_alpha * current + ema_beta * previous;
+    return ema_alpha * previous + ema_beta * current;
 };
 
 const chartOptions = {
@@ -27,8 +27,8 @@ const chartOptions = {
         attributionLogo: false,
     },
     grid: {
-        vertLines: { color: '#171717ff' },
-        horzLines: { color: '#17171742' },
+        vertLines: { color: '#1b1a1a6d' },
+        horzLines: { color: '#1b1a1a4f' },
     },
     timeScale: {
         timeVisible: true
@@ -37,8 +37,7 @@ const chartOptions = {
 
 type SeriesWrapper = {
     ref: ISeriesApi<SeriesType>,
-    ema_ref: ISeriesApi<SeriesType>,
-    ema_val: number
+    ema_ref: ISeriesApi<SeriesType>
 }
 
 export class TVChart implements UIComponent {
@@ -54,8 +53,9 @@ export class TVChart implements UIComponent {
     }
 
     init() {
-        this.parent.eventer?.addEventListener(`${this.container.self.id}_tgpanel`, (event: CustomEventInit<EventMessage>) => {
-            this.handleContainerEvent(event.detail!);
+        this.parent.eventer?.addEventListener(`${tg_1_id}_tgpanel`, (event: CustomEventInit<EventMessage>) => {
+            if (this.container.self.id.includes(tg_1_tabs[0]!))
+                this.handleContainerEvent(event.detail!);
         });
 
         this.parent.eventer?.addEventListener('quote', (e: any) => {
@@ -68,7 +68,8 @@ export class TVChart implements UIComponent {
         });
 
         this.parent.eventer?.addEventListener('options-chart', (e: CustomEventInit<EventMessage>) => {
-            this.handleAppEvents(e.detail!);
+            if (this.container.self.id.includes(tg_1_tabs[1]!))
+                this.handleAppEvents(e.detail!);
         });
 
         this.self.timeScale().fitContent();
@@ -76,13 +77,19 @@ export class TVChart implements UIComponent {
     }
 
     load(layout: { pane0: ChartLayout[], pane1: ChartLayout[] }) {
+        this.series.forEach((s, k) => {
+            this.self.removeSeries(s.ref);
+            if (s.ema_ref)
+                this.self.removeSeries(s.ema_ref);
+            this.series.delete(k);
+        });
+
         for (const [paneIndex, pane_layout] of Object.entries(layout)) {
             for (const series_layout of pane_layout) {
                 const { symbol, pricescale, ema, label } = series_layout;
                 const s = {
                     ref: this.self.addSeries(CandlestickSeries, { title: label!, priceScaleId: pricescale }, parseInt(paneIndex.slice(4))),
-                    ema_ref: (ema) ? this.self.addSeries(LineSeries, { priceScaleId: pricescale, color: '#2962FF', lineWidth: 2 }, parseInt(paneIndex.slice(4))) : undefined,
-                    ema_val: 0
+                    ema_ref: (ema) ? this.self.addSeries(LineSeries, { priceScaleId: pricescale, color: '#2962FF', lineWidth: 2 }, parseInt(paneIndex.slice(4))) : undefined
                 } as SeriesWrapper;
                 this.series.set(symbol, s);
             }
@@ -94,13 +101,6 @@ export class TVChart implements UIComponent {
             return;
 
         if (message.key === 'run-btn') {
-            this.series.forEach((s, k) => {
-                this.self.removeSeries(s.ref);
-                if (s.ema_ref)
-                    this.self.removeSeries(s.ema_ref);
-
-                this.series.delete(k);
-            });
             const symbols = this.parent.getSymbolsByNames(['FUT', 'IDX']);
             const layout = this.getChartConfig('FUT', symbols);
             this.load(layout);
@@ -108,25 +108,12 @@ export class TVChart implements UIComponent {
     }
 
     private handleAppEvents(message: EventMessage): void {
-        if (message.recipient !== this.container.self.id)
-            return;
-
         if (message.key === 'row_chart_btn') {
-            this.series.forEach((s, k) => {
-                this.self.removeSeries(s.ref);
-                if (s.ema_ref)
-                    this.self.removeSeries(s.ema_ref);
-
-                this.series.delete(k);
-            });
             const layout = this.getChartConfig('OPT', message.value as string[]);
             this.load(layout);
 
-            this.parent.eventer?.dispatchEvent(new CustomEvent("tg-tab-change", {
-                detail: {
-                    recipient: tg_1_id,
-                    key: tg_1_tabs[1]
-                }
+            this.parent.eventer?.dispatchEvent(new CustomEvent(`${tg_1_id}-change-tab`, {
+                detail: { recipient: tg_1_id, key: tg_1_tabs[1] }
             }));
         }
     }
@@ -221,7 +208,6 @@ export class TVChart implements UIComponent {
             return;
 
         const s = this.series.get(symbol)!;
-
         var curCandle = s.ref.data().at(-1) as any;
         const newCan = curCandle === undefined || nTVtime(q.ltt) - curCandle.time > 299;
         let c;
@@ -231,10 +217,8 @@ export class TVChart implements UIComponent {
             c = this.updateCandle(q, curCandle);
 
         s.ref.update(c);
-        if (s.ema_ref !== undefined) {
-            if (newCan)
-                s.ema_val = s.ema_ref.data().at(-1) === undefined ? q.ltp : (s.ema_ref.data().at(-1) as any).value;
-            s.ema_ref.update({ time: c.time, value: ema(s.ema_val, q.ltp) });
+        if (s.ema_ref !== undefined && (s.ema_ref.data()?.length ?? 0) >= 20) {
+            s.ema_ref.update({ time: c.time, value: ema((s.ema_ref.data()!.at(-2) as any).value, q.ltp) });
         }
     }
 

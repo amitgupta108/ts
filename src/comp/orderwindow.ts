@@ -8,15 +8,17 @@ export class OrderWindow extends Floater {
     parent: UIApp;
     private inprocess_orders?: Order[];
     private err_validate: boolean = false;
-    private sound = new Audio('dist/assets/ordersubmit.wav');
+    private sticky = false;
 
-    constructor(id: string, parent: UIApp) {
+    constructor(id: string, parent: UIApp, sticky: boolean = false) {
         super(id, FloaterDefault);
         this.parent = parent;
+        this.sticky = sticky;
     }
 
     init() {
         super.init();
+        this.head.appendChild(this.addToggle());
 
         const table = document.createElement("table");
         table.id = 'order-window-table';
@@ -79,6 +81,65 @@ export class OrderWindow extends Floater {
             const q = (e as CustomEvent).detail as Quote;
             this.handleQuote(q);
         });
+
+        this.parent.eventer?.addEventListener('neworders', (e: Event) => {
+            const orders = (e as CustomEvent).detail as Order[];
+            this.handleNewOrders(orders);
+        });
+    }
+
+    private handleNewOrders(orders: Order[]) {
+        if (this.self.checkVisibility() && !this.isBasketOn()) {
+            if (orders.length > 1) {
+                this.triggerTremble();
+                return
+            }
+        }
+
+        for (const order of orders) {
+            const rows = this.getOrderRows();
+            const idx = (!this.isBasketOn() && rows.length === 1) ? 0 : rows.findIndex((r) => r.title === order.symbol);
+            if (idx !== -1)
+                rows[idx]?.remove();
+
+            const row = this.createRow()
+            row.title = order.symbol;
+            row.querySelector('#ow-scrip')!.textContent = this.parent.eventer!.getScrip(order.symbol)?.name ?? '';
+
+            const action_btn = row.querySelector('#ow-action-btn') as HTMLButtonElement;
+            action_btn.innerText = order.action === ACTION.BUY ? 'B' : 'S';
+            action_btn.classList.add(order.action === ACTION.BUY ? 'buy' : 'sell');
+
+            const lot_select = row.querySelector('#ow-lot-select') as HTMLSelectElement;
+            lot_select.value = order.quantity.toString();
+            lot_select.classList.add(order.action === ACTION.BUY ? 'buy' : 'sell');
+
+            this.self.querySelector('tbody')!.prepend(row);
+        }
+        this.show();
+    }
+
+    private triggerTremble() {
+        this.self.classList.add('is-trembling');
+        setTimeout(() => {
+            this.self.classList.remove('is-trembling');
+        }, 500);
+    }
+
+    private addToggle(): HTMLElement {
+        let toggle = document.createElement('input');
+        toggle.type = 'checkbox';
+        toggle.id = 'ow-toggle';
+
+        let span = document.createElement('span');
+        span.classList.add('slider');
+        span.classList.add('round');
+
+        const label = document.createElement('label');
+        label.classList.add('switch');
+        label.append(toggle, span);
+
+        return label;
     }
 
     private createRow() {
@@ -177,19 +238,6 @@ export class OrderWindow extends Floater {
         return Array.from(this.self.querySelector('tbody')!.rows);
     }
 
-    newOrder(symbol: string, action: ACTION) {
-        const rows = this.getOrderRows();
-        if (rows.length === 1 && !this.parent.isBasketEnabled())
-            rows[0]?.remove();
-        else
-            rows.find((r) => {
-                return r.title === symbol;
-            })?.remove();
-
-        this.createOrder(symbol, action);
-        this.show();
-    }
-
     private getOrderTemplate(symbol: string, action: ACTION): Order {
         const order = structuredClone(order_template) as any
         order.appid = this.parent.getProfileProperty('appid') as string;
@@ -199,36 +247,55 @@ export class OrderWindow extends Floater {
 
         return order;
     }
-
-    createOrder(symbol: string, action: ACTION, quantity = 1) {
-        const row = this.createRow()
-        row.title = symbol;
-        row.querySelector('#ow-scrip')!.textContent = this.parent.eventer!.getScrip(symbol)?.name ?? '';
-
-        const action_btn = row.querySelector('#ow-action-btn') as HTMLButtonElement;
-        action_btn.innerText = action === ACTION.BUY ? 'B' : 'S';
-        action_btn.classList.add(action === ACTION.BUY ? 'buy' : 'sell');
-
-        const lot_select = row.querySelector('#ow-lot-select') as HTMLSelectElement;
-        lot_select.value = quantity.toString();
-        lot_select.classList.add(action === ACTION.BUY ? 'buy' : 'sell');
-
-        if (!(this.parent.isBasketEnabled() && this.getOrderRows().length === 1)) {
-            row.querySelector('.ow-row-hover')!.remove();
+    /*
+        createOrder(symbol: string, action: ACTION, quantity = 1) {
+            const rows = this.getOrderRows();
+            if (rows.length === 1 && !this.isBasketOn())
+                rows[0]?.remove();
+            else
+                rows.find((r) => {
+                    return r.title === symbol;
+                })?.remove();
+    
+            this.createOrder(symbol, action);
+            this.show();
         }
-        this.self.querySelector('tbody')!.prepend(row);
-    }
-
+    
+        createOrder(symbol: string, action: ACTION, quantity = 1) {
+            const row = this.createRow()
+            row.title = symbol;
+            row.querySelector('#ow-scrip')!.textContent = this.parent.eventer!.getScrip(symbol)?.name ?? '';
+    
+            const action_btn = row.querySelector('#ow-action-btn') as HTMLButtonElement;
+            action_btn.innerText = action === ACTION.BUY ? 'B' : 'S';
+            action_btn.classList.add(action === ACTION.BUY ? 'buy' : 'sell');
+    
+            const lot_select = row.querySelector('#ow-lot-select') as HTMLSelectElement;
+            lot_select.value = quantity.toString();
+            lot_select.classList.add(action === ACTION.BUY ? 'buy' : 'sell');
+    
+            if (!(this.isBasketOn() && this.getOrderRows().length === 1)) {
+                row.querySelector('.ow-row-hover')!.remove();
+            }
+            this.self.querySelector('tbody')!.prepend(row);
+        }
+    */
     show(): void {
-        this.parent.disableBasketToggle(true);
-        this.self.style.display = 'block';
+        const rows = this.getOrderRows();
+        if (rows.length === 1)
+            rows[0]!.querySelector('.ow-row-hover')!.remove();
+
+        this.self.style.display = 'flex';
     }
 
     hide(): void {
+        if (this.sticky)
+            return;
+
         this.self.style.display = 'none';
+        this.setBasketMode(false);
         (this.self.querySelector('#ow-submit-btn') as HTMLButtonElement).disabled = true;
         this.self.querySelector('tbody')!.innerHTML = "";
-        this.parent.disableBasketToggle(false);
         this.inprocess_orders = [];
         this.err_validate = false;
     }
@@ -316,10 +383,20 @@ export class OrderWindow extends Floater {
     private submitOrder(e: Event) {
         if (!this.err_validate) {
             this.parent.submitOrders(this.inprocess_orders!);
-
-            this.sound.play();
             this.hide();
         }
+    }
+
+    private isBasketOn(): boolean {
+        return (this.head.querySelector('#ow-toggle') as HTMLInputElement).checked;
+    }
+
+    private setBasketMode(basketOn: boolean) {
+        (this.head.querySelector('#ow-toggle') as HTMLInputElement).checked = basketOn;
+    }
+
+    private disableToggleCb(flag: boolean) {
+        (this.head.querySelector('#ow-toggle') as HTMLInputElement).disabled = flag;
     }
 
     private isPositiveNumber(value: string | number) {
