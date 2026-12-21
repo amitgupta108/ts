@@ -1,8 +1,8 @@
 .tabs {
     display: flex;
-    overflow: hidden;
+    overflow: visible;
     justify-content: flex-start;
-    height: 30px;
+    vertical-align: bottom;
     width: 100%;
     border: 0px solid var(--inside-border);
 }
@@ -18,21 +18,22 @@
     align-items: center;
     border-color: 0px solid var(--inside-border);
     font-size: 13px;
-    margin: 1px;
     border-top-left-radius: var(--border-radius);
     border-top-right-radius: var(--border-radius);
-}
-
-.tg-header {
-    height: 24px;
+    border: 0.5px solid var(--body-background);
+    height: 28px;
 }
 
 .tab-content {
     display: none;
     background-color: var(--body-background);
     border: 0.5px solid var(--inside-border);
+    width: 100%;
     overflow: auto;
     flex-grow: 1;
+    scrollbar-width: thin;
+    /* Options: auto | thin | none */
+    scrollbar-color: var(--inside-border) var(--body-background);
 }
 
 .active-label {

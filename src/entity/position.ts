@@ -69,7 +69,7 @@ export class Position {
     }
 
     handleOrder(order: Order) {
-        this.orders.set(order.orderid, order);
+        this.orders.set(order.exec!.orderid!, order);
         if (order.state === ORDERSTATE.OPENED)
             this.openOrder('create');
         else
@@ -87,14 +87,14 @@ export class Position {
 
     private executedOrder(order: Order) {
         this.openOrder('close');
-        this.value('ltp', order.pricedAt!);
+        this.value('ltp', order.exec!.pricedAt!);
         this.calculatePL();
 
         this.value('booked_qty', this.booked.quantity);
         this.value('realized_pl', this.booked.sellv - this.booked.buyv);
-        this.value('avg_price', this.open.avgprice ?? order.pricedAt!);
+        this.value('avg_price', this.open.avgprice ?? order.exec!.pricedAt!);
         this.value('open_qty', this.open.quantity);
-        this.value('unrealized_pl', (Number(this.value('avg_price')!) - order.pricedAt!) * this.open.quantity);
+        this.value('unrealized_pl', (Number(this.value('avg_price')!) - order.exec!.pricedAt!) * this.open.quantity);
         this.value('total_pl', Number(this.value('unrealized_pl')) + Number(this.value('realized_pl')));
 
         (this.row!.querySelector('#pos-exit-cb') as HTMLInputElement).disabled = this.open.quantity === 0;
@@ -110,11 +110,11 @@ export class Position {
 
         for (const order of completed) {
             if (order.action === ACTION.BUY) {
-                buyq += order.filled_q!;
-                buyv += order.filled_q! * order.pricedAt!;
+                buyq += order.exec!.filled_q!;
+                buyv += order.exec!.filled_q! * order.exec!.pricedAt!;
             } else {
-                sellq += order.filled_q!;
-                sellv += order.filled_q! * order.pricedAt!;
+                sellq += order.exec!.filled_q!;
+                sellv += order.exec!.filled_q! * order.exec!.pricedAt!;
             }
 
             const squared: boolean = (sellq === buyq);
@@ -129,7 +129,7 @@ export class Position {
                 this.open.avgprice = 0;
             }
             this.open.avgprice = this.open.quantity > 0 ? buyv / buyq : sellv / sellq;
-            this.open.pnl = this.open.quantity * (this.open.avgprice - order.pricedAt!);
+            this.open.pnl = this.open.quantity * (this.open.avgprice - order.exec!.pricedAt!);
         }
     }
 

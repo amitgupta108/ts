@@ -5,7 +5,7 @@
     --disabled-forecolor: #6a6262;
     --hover-seethrough: #6a626268;
     --body-hover: #1c1a1a;
-    --element-forecolor: #e5dfdf;
+    --element-forecolor: #e5dfdfdc;
     --color-sell: #9c2821;
     --color-buy: #0b781b;
     --color-other: #3c3c3c;
@@ -49,12 +49,12 @@ html {
 
 #left-top-pane {
     flex-grow: 1;
-    overflow-y: auto;
+    overflow-y: visible;
 }
 
 #left-bottom-pane {
+    display: flex;
     height: 94%;
-    overflow-y: visible;
 }
 
 #right-container {
@@ -64,23 +64,21 @@ html {
 }
 
 #right-top-pane {
-    height: 45%;
-    overflow-y: auto;
+    flex-grow: 1;
+    overflow-y: visible;
 }
 
 #right-bottom-pane {
-    height: 55%;
-    flex-grow: 1;
-    overflow-y: auto;
+    display: flex;
+    height: 56%;
 }
 
 .content-box {
-    display: flex;
     border: 0px solid var(--inside-border);
     border-radius: 5px;
-    padding: 2px;
-    height: 100%;
+    padding: 1px;
     flex-direction: column;
+    display: block;
 }
 
 table {

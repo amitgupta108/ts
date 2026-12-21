@@ -3,7 +3,7 @@ import { HTMLContainer } from "../comp/html/container.js";
 import { RowFactory } from '../utils/factory.js';
 import { GreeksCalculator } from '../services/greeks.js';
 import { STRIKE_SIZE, tg_1_tabs } from '../utils/constants.js';
-import { ORDERTYPE } from '../utils/types.js';
+import { ORDERSTATE, ORDERTYPE } from '../utils/types.js';
 import type { UIComponent } from '../utils/interfaces.js';
 import type { TOrder, Quote, ACTION, EventMessage } from '../utils/types.js';
 
@@ -156,6 +156,7 @@ export class OptionChain implements UIComponent {
             action: clicked.innerText as ACTION,
             quantity: 1,
             ordertype: ORDERTYPE.MARKET,
+            state: ORDERSTATE.NEW
         };
         this.parent.eventer?.dispatchEvent(new CustomEvent('neworders', { detail: [order] }));
     }

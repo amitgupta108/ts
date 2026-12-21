@@ -62,9 +62,18 @@ export class TVChart implements UIComponent {
             this.renderChart(e.detail.symbol!, e.detail);
         });
 
+        this.parent.eventer?.addEventListener('history', (e: any) => {
+            if (this.series.get(e.detail.symbol!) !== undefined) {
+                var qs = this.historyData(e.detail.qA, 'icici') as any[];
+                this.renderHistory(e.detail.symbol!, qs);
+            }
+        });
+
         this.parent.eventer?.addEventListener('historyv2', (e: any) => {
-            if (this.series.get(e.detail.symbol!) !== undefined)
-                this.renderHistory(e.detail.symbol!, e.detail.qA!);
+            if (this.series.get(e.detail.symbol!) !== undefined) {
+                var qs = this.historyData(e.detail.qA, 'kotak') as any[];
+                this.renderHistory(e.detail.symbol!, qs);
+            }
         });
 
         this.parent.eventer?.addEventListener('options-chart', (e: CustomEventInit<EventMessage>) => {
@@ -147,12 +156,8 @@ export class TVChart implements UIComponent {
         return layout;
     }
 
-    private renderHistory(symbol: string, qA: string[][]) {
-        if (qA === undefined || qA === null || qA.length === 0)
-            return;
-
+    private renderHistory(symbol: string, qs: any[]) {
         const s = this.series.get(symbol)!;
-        var qs = this.historyData(qA) as any[];
         s.ref.setData(qs);
         if (s.ema_ref != undefined)
             s.ema_ref.setData(qs);
@@ -188,17 +193,21 @@ export class TVChart implements UIComponent {
         }
     }
 
-    private historyData(qA: string[][]) {
-        const qs: any[] = Array(qA.length);
+    private historyData(qA: string[][], provider: string) {
+        const qs: any[] = new Array(qA.length);
         for (var i = 0; i < qA.length; i++) {
-            qs[i] = {
-                time: sTVtime(qA[i]![0]!) as UTCTimestamp,
-                open: parseFloat(qA[i]![1]!) as number,
-                high: parseFloat(qA[i]![2]!) as number,
-                low: parseFloat(qA[i]![3]!) as number,
-                close: parseFloat(qA[i]![4]!) as number,
-                value: i === 0 ? parseFloat(qA[i]![4]!) as number : ema(qs[i - 1].value, parseFloat(qA[i]![4]!) as number)
-            }
+            if (provider === 'kotak')
+                qs[i] = {
+                    open: parseFloat(qA[i]![1]!) as number,
+                    high: parseFloat(qA[i]![2]!) as number,
+                    low: parseFloat(qA[i]![3]!) as number,
+                    close: parseFloat(qA[i]![4]!) as number,
+                };
+            else
+                qs[i] = { ...(qA[i] as any) };
+
+            qs[i].time = sTVtime(provider === 'kotak' ? qA[i]![0] : (qA[i] as any).datetime!) as UTCTimestamp;
+            qs[i].value = i === 0 ? parseFloat(qs[i]!.close!) : ema(qs[i - 1].value, parseFloat(qs[i]!.close!));
         }
         return qs;
     }

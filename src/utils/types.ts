@@ -1,4 +1,5 @@
 import type { Bar } from "openalgo-charts"
+import type { TStrategyName, TStrategyState, TStrategyType } from "./algotypes";
 export interface AppProfile {
     simStartTime: number,
     lookbackstart: number,
@@ -98,23 +99,32 @@ export type TOrder = {
     action: ACTION;
     quantity: number;
     ordertype: ORDERTYPE;
+    state: ORDERSTATE;
+    s_enabled?: boolean
 }
 
 export interface Order extends TOrder {
-    appid: string,
-    stockCode: string,
-    strategy: string,
-    product: string;
-    filled_q?: number;
-    pricedAt?: number;
-    orderid: string;
-    lmt_price?: number;
-    trg_price?: number;
-    state: ORDERSTATE;
-    isModify?: boolean;
-    submit_t?: number;
-    exec_t?: number;
-    autosl?: boolean
+    sub?: {
+        appid?: string;
+        stockCode?: string;
+        product?: string;
+        lmt_price?: number;
+        trg_price?: number;
+        isModify?: boolean;
+        orderid?: string;
+        submit_t?: number;
+    },
+    exec?: {
+        filled_q?: number;
+        pricedAt?: number;
+        exec_t?: number;
+    },
+    strg?: {
+        type: TStrategyType;
+        name: TStrategyName;
+        state: TStrategyState;
+        instance: string;
+    }
 }
 
 export interface OpenPosition {

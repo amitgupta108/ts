@@ -16,7 +16,6 @@ export class TPWebApp {
         this.uiApp = new UIApp(this);
         this.eventer = new EventService();
         this.serverRef = new ServerInterface(this.eventer);
-
     }
 
     connect(profile: AppProfile): void {
@@ -69,6 +68,10 @@ export class TPWebApp {
 
     orderbook() {
         this.serverRef?.orderbook();
+    }
+
+    positions() {
+        this.serverRef?.positions();
     }
 
     cancelOrder(orderid: string) {

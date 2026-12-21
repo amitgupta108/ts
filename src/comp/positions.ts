@@ -110,6 +110,13 @@ export class Positions implements UIComponent {
             for (const order of orders)
                 this.handleOrder(order);
         });
+
+        this.parent.eventer!.addEventListener('positions', (e: Event) => {
+            const orders = (e as CustomEvent).detail;
+            for (const order of orders)
+                this.handleOrder(order);
+        });
+
     }
 
     private setupListeners() {

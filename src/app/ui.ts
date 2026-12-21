@@ -8,7 +8,7 @@ import { Floater } from '../comp/html/floater.js';
 import { tg_1_id, tg_2_id, tg_3_id, tg_1_tabs, tg_3_tabs } from '../utils/constants.js';
 import { EventService } from '../services/eventservice.js';
 
-import type { AppProfile, EventMessage, ACTION, Order } from '../utils/types.js';
+import type { AppProfile, EventMessage, Order } from '../utils/types.js';
 import { OrderList } from '../comp/orderlist.js';
 
 import { TVChart } from '../entity/tvchart.js';
@@ -108,6 +108,8 @@ export class UIApp {
             const msg = event.detail as EventMessage;
             if (msg.key === 'load-btn')
                 this.parent.orderbook();
+            else if (msg.key === 'run-btn')
+                this.parent.positions();
         });
     }
 

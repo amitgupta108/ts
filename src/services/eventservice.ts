@@ -27,6 +27,8 @@ export class EventService extends EventTarget {
             this.emitOrder(data);
         else if (eventName === 'orderbook')
             this.emitOrderbook(data);
+        else if (eventName === 'positions')
+            this.emitPositions(data);
         else if (eventName === 'expiries')
             this.emitExpiries(data);
         else if (eventName === 'heartbeat')
@@ -41,6 +43,10 @@ export class EventService extends EventTarget {
 
     private emitOrderbook(orders: any[]) {
         this.dispatchEvent(new CustomEvent('orderbook', { detail: orders }));
+    }
+
+    private emitPositions(positions: any[]) {
+        this.dispatchEvent(new CustomEvent('positions', { detail: positions }));
     }
 
     private emitQuote(q: Quote) {
@@ -62,7 +68,7 @@ export class EventService extends EventTarget {
     }
 
     private emitHistory(data: any) {
-        this.dispatchEvent(new CustomEvent(`${data.symbol}_history`, { detail: data }));
+        this.dispatchEvent(new CustomEvent('history', { detail: data }));
     }
 
     private emitExpiries(data: any) {

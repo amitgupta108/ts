@@ -51,8 +51,11 @@ export class ServerInterface {
         try {
             this.socket?.on("connect", () => {
                 console.log("socket connected for appid" + this.socket?.id + "-" + this.profile?.appid + "-" + this.socket?.recovered);
-
                 this.eventer.eventDispatch('isConnected', { connected: this.isConnected() });
+                if (this.profile?.mode === 'REPLAY') {
+                    const startTime = new Date(this.profile.simStartTime).getTime() / 1000 + 5.5 * 60 * 60;
+                    this.socket?.emit('session', startTime, 1);
+                }
             });
 
             this.socket?.on("connect_error", (error: any) => {
@@ -68,6 +71,10 @@ export class ServerInterface {
                 //bottom_btns[0].disabled = false;
                 console.log("disconnected for socketid-appid " + this.socket?.id + "-" + this.profile?.appid + "-" + reason);
                 this.eventer.eventDispatch('isConnected', { connected: this.isConnected() });
+            });
+
+            this.socket?.on("history", (data: any) => {
+                this.eventer.eventDispatch("history", data);
             });
 
             this.socket?.on("historyv2", (data: any) => {
@@ -97,6 +104,10 @@ export class ServerInterface {
 
             this.socket?.on("orderbook", (orders: any[]) => {
                 this.eventer.eventDispatch('orderbook', orders);
+            });
+
+            this.socket?.on("positions", (positions: any[]) => {
+                this.eventer.eventDispatch('positions', positions);
             });
 
             this.socket?.on("exit", (response: string) => {
@@ -131,7 +142,10 @@ export class ServerInterface {
     }
 
     history(request: any): void {
-        this.emit('historyv2', request);
+        if (['HISTORY', 'REPLAY'].includes(this.profile?.mode!))
+            this.emit('history', request);
+        else
+            this.emit('historyv2', request);
     }
 
     subscribe(symbols: string[]) {
@@ -148,6 +162,10 @@ export class ServerInterface {
 
     orderbook() {
         this.emit('orderbookv2', this.profile?.stockCode);
+    }
+
+    positions() {
+        this.emit('positions', this.profile?.stockCode);
     }
 
     cancelOrder(orderid: string) {

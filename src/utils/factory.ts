@@ -17,7 +17,7 @@ export class RowFactory {
 		return document.importNode(template.content, true).querySelector('tr')!;
 	}
 
-	static build(rowtype: string) {
+	static build(rowtype: string, symbol: string, listener?: Function) {
 		const row = document.createElement('tr');
 		const field = this.row_fields[rowtype as keyof typeof this.row_fields];
 		for (const [label, width] of Object.entries(field)) {
@@ -25,6 +25,15 @@ export class RowFactory {
 			cell.id = label.toLowerCase() + "-td";
 			cell.style.width = width + "%";
 			row.appendChild(cell);
+		}
+		if (symbol && listener) {
+			row.addEventListener('click', (e) => {
+				e.stopPropagation();
+				const clicked = e.target as HTMLElement;
+				const parent = e.currentTarget as HTMLTableRowElement;
+				if (clicked !== row)
+					listener(clicked, parent, symbol);
+			}, true);
 		}
 		return row;
 	}

@@ -4,7 +4,7 @@ import { RowFactory } from "../utils/factory.js";
 import { ORDERSTATE, ACTION, type Order, type EventMessage } from "../utils/types.js";
 import { HTMLContainer } from "../comp/html/container.js";
 import type { UIComponent } from "../utils/interfaces.js";
-import { tg_3_id, tg_3_tabs } from '../utils/constants.js';
+import { tg_1_tabs, tg_3_id, tg_3_tabs } from '../utils/constants.js';
 import { TradeButtons } from "../custom/tradebuttons.js";
 
 export class OrderList implements UIComponent {
@@ -12,6 +12,7 @@ export class OrderList implements UIComponent {
     container: HTMLContainer;
     parent: UIApp;
     orders: Order[] = [];
+    row_listener: Function = this.handleRowBtnClick;
 
     constructor(name: string, id: string, parent: UIApp) {
         this.container = HTMLContainer.getInstance(id);
@@ -36,34 +37,38 @@ export class OrderList implements UIComponent {
     private header() {
         const thead = document.createElement("thead");
         const header_row = document.createElement("tr");
+        const heading = document.createElement('th');
+        heading.classList.add('order-list-button-bar');
+        heading.colSpan = 9;
+        header_row.appendChild(heading);
 
-        header_row.classList.add('order-list-header-row');
+        //header_row.classList.add('order-list-header-row');
         thead.appendChild(header_row);
         return thead;
     }
 
     private selector(symbols: string[]) {
-        const header_row = this.container.self.querySelector('thead')?.querySelector('tr');
-        header_row!.innerHTML = '';
+        const button_bar = this.container.self.querySelector('.order-list-button-bar') as HTMLDivElement;
+        button_bar!.innerHTML = '';
 
         const refresh_btn = document.createElement('button');
         refresh_btn.innerText = 'Refresh';
         refresh_btn.classList.add('barely-raised-btn');
-        header_row!.appendChild(refresh_btn);
+        button_bar!.appendChild(refresh_btn);
 
         for (const s of symbols) {
             const btn = document.createElement('button');
             btn.title = s;
             btn.innerText = this.parent.eventer!.getScrip(s).name ?? '';
             btn.classList.add('barely-raised-btn');
-            header_row!.appendChild(btn);
+            button_bar!.appendChild(btn);
         }
 
-        this.setupListener(header_row!);
+        this.setupListener(button_bar);
     }
 
-    private setupListener(header_row: HTMLTableRowElement) {
-        const btns = header_row!.querySelectorAll('button');
+    private setupListener(button_bar: HTMLDivElement) {
+        const btns = button_bar!.querySelectorAll('button');
         for (const btn of btns) {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -136,9 +141,9 @@ export class OrderList implements UIComponent {
 
         const tqs = {} as { [key: string]: number };
         orders.forEach((order: Order) => {
-            const new_row = this.createRow();
-            new_row.title = order.orderid;
-            tqs[order.symbol] = (tqs[order.symbol] ?? 0) + (order.filled_q ?? 0) * (order.action === ACTION.BUY ? 1 : -1);
+            const new_row = this.createRow(order.symbol);
+            new_row.title = order.exec!.orderid!;
+            tqs[order.symbol] = (tqs[order.symbol] ?? 0) + (order.exec!.filled_q ?? 0) * (order.action === ACTION.BUY ? 1 : -1);
 
             const cells = Array.from(new_row.children) as HTMLTableCellElement[];
             cells[0]!.textContent = this.parent.eventer!.getScrip(order.symbol).name ?? '';
@@ -147,36 +152,46 @@ export class OrderList implements UIComponent {
             //    this.cancelDialog(cells[8] as HTMLTableCellElement);
             cells[1]?.classList.add('hover-cell');
             const tradeButtons = new TradeButtons();
-            //tradeButtons.setAttribute('symbol', order.symbol);
-            //tradeButtons.setAttribute('host', this.container.self.id);
+            tradeButtons.setAttribute('symbol', order.symbol);
+            tradeButtons.setAttribute('parentid', this.container.self.id);
             cells[1]?.appendChild(tradeButtons);
 
-            const time = order.exec_t ?? order.submit_t;
+            const time = order.exec!.exec_t ?? order.exec!.submit_t;
             cells[2]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
             cells[3]!.textContent = order.action;
-            cells[4]!.textContent = String(order.filled_q ?? 0); // + '/' + order.quantity;
+            cells[4]!.textContent = String(order.exec!.filled_q ?? 0); // + '/' + order.quantity;
             cells[5]!.textContent = order.ordertype.slice(0, 1).toUpperCase();
-            cells[6]!.textContent = String(tqs[order.symbol] ?? 0);
-            cells[7]!.textContent = String((order.state === ORDERSTATE.OPENED ? order.lmt_price :
-                order.state === ORDERSTATE.CANCELLED ? 0 : order.pricedAt ?? 0));
+            cells[6]!.textContent = order.state === ORDERSTATE.COMPLETED ? String(tqs[order.symbol] ?? 0) : '-';
+            cells[7]!.textContent = String((order.state === ORDERSTATE.OPENED ? order.sub!.lmt_price :
+                order.state === ORDERSTATE.CANCELLED ? 0 : order.exec!.pricedAt));
             cells[8]!.textContent = order.state.slice(0, 2).toUpperCase();
 
             this.container.self.querySelector('tbody')!.append(new_row);
         });
     }
 
-    private createRow() {
-        var new_row = RowFactory.build('orderdisplay') as HTMLTableRowElement;
-        new_row.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const clicked = e.target as HTMLElement;
-            const parent = e.currentTarget as HTMLTableRowElement;
-            if (clicked !== new_row)
-                this.handleRowClick(clicked, parent);
-        }, true);
-        return new_row;
+    private createRow(symbol: string) {
+        return RowFactory.build('orderdisplay', symbol, this.handleRowBtnClick) as HTMLTableRowElement;
     }
 
+    private handleRowBtnClick(clicked: HTMLElement, parent: HTMLTableRowElement, symbol: string) {
+        if (clicked.id === 'row_attn_btn') {
+
+        }
+        else if (clicked.id === 'row_modify_btn') {
+
+        }
+        else if (clicked.id === 'row_cancel_btn')
+            this.parent.cancelOrder(parent.title);
+        else if (clicked.id === 'row_chart_btn') {
+            this.parent.eventer!.dispatchEvent(new CustomEvent('options-chart', {
+                detail: { recipient: tg_1_tabs[1] as string, key: clicked.id, value: symbol }
+            }));
+        }
+    }
+}
+
+/*
     private cancelDialog(cell: HTMLTableCellElement): void {
         cell.style.position = 'relative';
         const label = document.createElement('label') as HTMLLabelElement;
@@ -184,23 +199,23 @@ export class OrderList implements UIComponent {
         label.innerText = 'X';
         label.classList.add('clickable');
         cell.appendChild(label);
-
+ 
         const panel = document.createElement('div');
         panel.classList.add('floating-pane');
-
+ 
         const confirm_cancel_btn = document.createElement('button') as HTMLButtonElement;
         confirm_cancel_btn.innerText = 'Confirm';
         confirm_cancel_btn.id = 'orderlist-confirm-cancel';
         panel.appendChild(confirm_cancel_btn);
-
+ 
         const drop_cancel_btn = document.createElement('button') as HTMLButtonElement;
         drop_cancel_btn.innerText = 'Cancel';
         drop_cancel_btn.id = 'orderlist-drop-cancel';
         panel.appendChild(drop_cancel_btn);
-
+ 
         cell.appendChild(panel);
     }
-
+ 
     private handleRowClick(clicked: HTMLElement, parent: HTMLTableRowElement) {
         if (clicked?.id === 'orderlist-check-cancel')
             (parent.querySelector('div') as HTMLDivElement).style.display = 'flex';
@@ -209,4 +224,4 @@ export class OrderList implements UIComponent {
         else if (clicked?.id === 'orderlist-drop-cancel')
             (parent.querySelector('div') as HTMLDivElement).style.display = 'none';
     }
-}
+    */

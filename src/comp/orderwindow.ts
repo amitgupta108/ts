@@ -3,6 +3,7 @@ import { RowFactory } from "../utils/factory.js";
 import { FloaterDefault, LOT_SIZE, order_template } from "../utils/constants.js";
 import { Floater } from "./html/floater.js";
 import { ACTION, ORDERTYPE, type Order, type Quote } from "../utils/types.js";
+import { STRATEGYNAMES, STRATEGYSTATES, STRATEGYTYPES } from "../utils/algotypes.js";
 
 export class OrderWindow extends Floater {
     parent: UIApp;
@@ -89,19 +90,20 @@ export class OrderWindow extends Floater {
     }
 
     private handleNewOrders(orders: Order[]) {
-        if (this.self.checkVisibility() && !this.isBasketOn()) {
-            if (orders.length > 1) {
-                this.triggerTremble();
-                return
-            }
+        if (orders.length > 1 && !(this.isBasketOn() || !this.self.checkVisibility())) {
+            this.triggerTremble();
+            return;
+        }
+        else if (orders.length > 1 && !this.self.checkVisibility()) {
+            this.setBasketMode(true);
+        }
+        else if (!this.isBasketOn() && this.self.checkVisibility()) {
+            const rows = this.getOrderRows();
+            if (rows.length >= 1)
+                rows[0]!.remove();
         }
 
         for (const order of orders) {
-            const rows = this.getOrderRows();
-            const idx = (!this.isBasketOn() && rows.length === 1) ? 0 : rows.findIndex((r) => r.title === order.symbol);
-            if (idx !== -1)
-                rows[idx]?.remove();
-
             const row = this.createRow()
             row.title = order.symbol;
             row.querySelector('#ow-scrip')!.textContent = this.parent.eventer!.getScrip(order.symbol)?.name ?? '';
@@ -314,18 +316,28 @@ export class OrderWindow extends Floater {
             const selectbox = r.querySelector('#ow-lot-select') as HTMLSelectElement;
             order.quantity = Number(selectbox.value) * (LOT_SIZE[this.parent.getProfileProperty('stockCode') as keyof typeof LOT_SIZE] ?? 0);
             order.ordertype = r.querySelector('#ow-order-type-lb')!.textContent as ORDERTYPE;
-            order.autosl = (r.querySelector('#ow-auto-sl-cb') as HTMLInputElement).checked;
 
             const lmt_price_tb = r.querySelector('#ow-lmt-price-tb') as HTMLInputElement;
             const trg_price_tb = r.querySelector('#ow-trg-price-tb') as HTMLInputElement;
             const cur_price = Number(r.querySelector('#ow-price')!.textContent);
 
+            const autosl = (r.querySelector('#ow-auto-sl-cb') as HTMLInputElement).checked;
+            if (autosl) {
+                order.strg = {
+                    type: STRATEGYTYPES.ORDER,
+                    name: STRATEGYNAMES.SLONLY,
+                    state: STRATEGYSTATES.NEW,
+                    instance: 'NA'
+                };
+            }
+
+            order.sub = {};
             if (lmt_price_tb.disabled === false && !this.isPositiveNumber(lmt_price_tb.value)) {
                 lmt_price_tb.style.border = '1px solid red';
                 this.err_validate = true;
             }
             else {
-                order.lmt_price = Number(lmt_price_tb.value);
+                order.sub!.lmt_price = Number(lmt_price_tb.value);
                 lmt_price_tb.style.border = 'none';
             }
 
@@ -334,45 +346,34 @@ export class OrderWindow extends Floater {
                 this.err_validate = true;
             }
             else {
-                order.trg_price = Number(trg_price_tb.value);
+                order.sub!.trg_price = Number(trg_price_tb.value);
                 trg_price_tb.style.border = 'none';
             }
-            if (order.isModify && !order.orderid) {
+            if (order.sub!.isModify && !order.exec) {
                 r.style.border = '1px solid red';
                 this.err_validate = true;
             }
 
             if (this.err_validate === false) {
                 if (order.ordertype === ORDERTYPE.LIMIT) {
-                    if (order.action === ACTION.BUY && Number(order.lmt_price) >= cur_price)
+                    if (order.action === ACTION.BUY && Number(order.sub.lmt_price) >= cur_price)
                         this.err_validate = true;
-                    else if (order.action === ACTION.SELL && Number(order.lmt_price) <= cur_price)
+                    else if (order.action === ACTION.SELL && Number(order.sub!.lmt_price) <= cur_price)
                         this.err_validate = true;
                 }
 
                 if (order.ordertype.includes('SL')) {
-                    if (order.action === ACTION.BUY && Number(order.trg_price) <= cur_price)
+                    if (order.action === ACTION.BUY && Number(order.sub!.trg_price) <= cur_price)
                         this.err_validate = true;
-                    else if (order.action === ACTION.SELL && Number(order.trg_price) >= cur_price)
+                    else if (order.action === ACTION.SELL && Number(order.sub!.trg_price) >= cur_price)
                         this.err_validate = true;
                 }
 
                 if (order.ordertype === ORDERTYPE.SLLMT) {
-                    if (order.action === ACTION.BUY && Number(order.lmt_price) <= Number(order.trg_price))
+                    if (order.action === ACTION.BUY && Number(order.sub!.lmt_price) <= Number(order.sub!.trg_price))
                         this.err_validate = true;
-                    else if (order.action === ACTION.SELL && Number(order.lmt_price) >= Number(order.trg_price))
+                    else if (order.action === ACTION.SELL && Number(order.sub!.lmt_price) >= Number(order.sub!.trg_price))
                         this.err_validate = true;
-                }
-
-                if (order.autosl && (order.ordertype === ORDERTYPE.MARKET || order.ordertype === ORDERTYPE.LIMIT)) {
-                    if (!this.isPositiveNumber(trg_price_tb.value)) {
-                        this.err_validate = true;
-                        trg_price_tb.style.border = '1px solid red';
-                    }
-                    else {
-                        order.trg_price = Number(trg_price_tb.value);
-                        trg_price_tb.style.border = 'none';
-                    }
                 }
             }
             return order;
