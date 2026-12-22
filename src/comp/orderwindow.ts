@@ -115,6 +115,7 @@ export class OrderWindow extends Floater {
             const lot_select = row.querySelector('#ow-lot-select') as HTMLSelectElement;
             lot_select.value = order.quantity.toString();
             lot_select.classList.add(order.action === ACTION.BUY ? 'buy' : 'sell');
+            (row.querySelector('#ow-auto-sl-cb') as HTMLInputElement).disabled = order.addnl?.squareoff ?? false;
 
             this.self.querySelector('tbody')!.prepend(row);
         }
@@ -323,11 +324,12 @@ export class OrderWindow extends Floater {
 
             const autosl = (r.querySelector('#ow-auto-sl-cb') as HTMLInputElement).checked;
             if (autosl) {
+                order.s_enabled = true;
                 order.strg = {
                     type: STRATEGYTYPES.ORDER,
-                    name: STRATEGYNAMES.SLONLY,
+                    name: STRATEGYNAMES.INSTANTSL,
                     state: STRATEGYSTATES.NEW,
-                    instance: 'NA'
+                    instance: `${STRATEGYNAMES.INSTANTSL}_${crypto.randomUUID()}`
                 };
             }
 

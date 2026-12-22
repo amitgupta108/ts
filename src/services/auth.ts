@@ -10,11 +10,20 @@ export class Authorizer {
                 method: "get",
                 signal: AbortSignal.timeout(3000)
             });
-            profile = response.ok ? await response.json() : undefined;
-            if (profile) {
-                profile.lookbackend = (profile.simStartTime ?
-                    new Date(profile.simStartTime).getTime() : Math.round(Date.now() / 1000) * 1000) + 5.5 * 60 * 60 * 1000;
-                profile.lookbackstart = profile.lookbackend - 2 * 24 * 60 * 60 * 1000; // 2 days back;
+
+            const user = response.ok ? await response.json() : undefined;
+            if (user) {
+                const time = Math.floor((user.simStartTime !== undefined ? new Date(user.simStartTime!).getTime() : Date.now()) / 1000);
+                profile = {
+                    startTime: time,
+                    lookbackend: time,
+                    lookbackstart: time - 2 * 24 * 60 * 60,
+                    fExpiry: user.fExpiry as string,
+                    oExpiries: user.oExpiries as string[],
+                    stockCode: user.stockCode as string,
+                    mode: user.mode as string,
+                    appid: user.appid as string
+                };
             }
         } catch (error) {
             throw error;

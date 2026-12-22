@@ -53,8 +53,7 @@ export class ServerInterface {
                 console.log("socket connected for appid" + this.socket?.id + "-" + this.profile?.appid + "-" + this.socket?.recovered);
                 this.eventer.eventDispatch('isConnected', { connected: this.isConnected() });
                 if (this.profile?.mode === 'REPLAY') {
-                    const startTime = new Date(this.profile.simStartTime).getTime() / 1000 + 5.5 * 60 * 60;
-                    this.socket?.emit('session', startTime, 1);
+                    this.socket?.emit('session', this.profile.startTime, 1);
                 }
             });
 
@@ -116,7 +115,7 @@ export class ServerInterface {
             });
 
             this.socket?.on("hb", (resp: any) => {
-                this.eventer.eventDispatch('heartbeat', { connected: resp?.order_socket === 1 });
+                this.eventer.eventDispatch('heartbeat', { connected: resp?.socket === 1 });
             });
 
             this.socket?.on("expiries", (expiries: any) => {
@@ -130,7 +129,7 @@ export class ServerInterface {
 
     start() {
         this.emit('startv2', {
-            simStartTime: this.profile?.simStartTime,
+            simStartTime: this.profile?.startTime,
             stockCode: this.profile?.stockCode,
             fExpiry: this.profile?.fExpiry,
             oExpiries: this.profile?.oExpiries,
@@ -161,7 +160,7 @@ export class ServerInterface {
     }
 
     orderbook() {
-        this.emit('orderbookv2', this.profile?.stockCode);
+        this.emit('orderbook', this.profile?.stockCode);
     }
 
     positions() {

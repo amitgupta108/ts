@@ -28,7 +28,7 @@ export class NavBar implements UIComponent {
         );
         btn_set_1_div.append(...html_btn_set_1);
         this.container!.self.appendChild(btn_set_1_div);
-
+        /*
         const btn_set_2_div = document.createElement('div');
         btn_set_2_div.classList.add('bar-btn-set');
 
@@ -38,7 +38,7 @@ export class NavBar implements UIComponent {
         );
         btn_set_2_div.append(...html_btn_set_2);
         this.container!.self.appendChild(btn_set_2_div);
-
+        */
         const ticker = document.createElement('div');
         ticker.classList.add('ticker');
         ticker.append(...this.itemSet([
@@ -96,7 +96,7 @@ export class NavBar implements UIComponent {
 
     init(profile: AppProfile) {
         this.labels.find(x => x.id === 'navbar-stock-lbl')!.textContent = profile.stockCode;
-        this.labels.find(x => x.id === 'navbar-date-lbl')!.textContent = new Date(profile.simStartTime ?? Date.now()).toLocaleDateString()
+        this.labels.find(x => x.id === 'navbar-date-lbl')!.textContent = new Date(profile.startTime * 1000).toLocaleDateString()
 
         const label = this.labels.find(x => x.id === 'navbar-mode-lbl')!;
         if (profile.mode === 'HISTORY') {
@@ -127,12 +127,18 @@ export class NavBar implements UIComponent {
         });
         this.parent.eventer!.addEventListener('quote', (data: any) => {
             const q = data.detail;
-            if (q.key === 'index') {
-                this.labels[7]!.textContent = q.ltp.toFixed(2);
+            let spot_ltp = '0'; let fut_ltp = '0';
+
+            if (q.symbol === this.parent.getProfileProperty('stockCode')) {
+                spot_ltp = q.ltp.toFixed(2);
+                this.labels[7]!.textContent = spot_ltp;
+                document.title = `F:${fut_ltp}| S:${spot_ltp}`;
             }
-            else if (q.key === 'futures') {
-                this.labels[5]!.textContent = q.ltp.toFixed(2);
-                this.labels[3]!.textContent = new Date(q.ltt).toLocaleTimeString();
+            else if (q.symbol.endsWith('FUT')) {
+                fut_ltp = q.ltp.toFixed(2);
+                this.labels[5]!.textContent = fut_ltp;
+                document.title = `F:${fut_ltp}| S:${spot_ltp}`;
+                this.labels[3]!.textContent = new Date(q.ltt * 1000).toLocaleTimeString();
             }
         });
         this.parent.eventer!.addEventListener('latency', (data: any) => {

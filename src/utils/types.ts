@@ -1,7 +1,8 @@
 import type { Bar } from "openalgo-charts"
 import type { TStrategyName, TStrategyState, TStrategyType } from "./algotypes";
+
 export interface AppProfile {
-    simStartTime: number,
+    startTime: number,
     lookbackstart: number,
     lookbackend: number,
     fExpiry: string,
@@ -124,6 +125,9 @@ export interface Order extends TOrder {
         name: TStrategyName;
         state: TStrategyState;
         instance: string;
+    },
+    addnl?: {
+        squareoff?: boolean;
     }
 }
 

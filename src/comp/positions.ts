@@ -134,7 +134,7 @@ export class Positions implements UIComponent {
                 const p = this.positions.get(symbol)!;
                 const action = Math.sign(p.open.quantity) === 1 ? ACTION.SELL : ACTION.BUY;
                 const quantity = Math.abs(p.open.quantity) / (LOT_SIZE[this.parent.getProfileProperty('stockCode') as keyof typeof LOT_SIZE]);
-                orders.push({ symbol: symbol, action: action, quantity: quantity, ordertype: ORDERTYPE.LIMIT } as TOrder);
+                orders.push({ symbol: symbol, action: action, quantity: quantity, ordertype: ORDERTYPE.LIMIT, addnl: { squareoff: true } } as Order);
                 checkbox.checked = false;
             });
             pos_exit_btn.disabled = true;

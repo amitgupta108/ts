@@ -135,15 +135,15 @@ export class OrderList implements UIComponent {
         const tbody = this.container.self.querySelector('tbody') as HTMLTableSectionElement;
         tbody.innerHTML = '';
 
-        const orders = (symbol) ? this.orders.filter((order: Order) => {
-            return order.symbol === symbol;
-        }) : this.orders;
+        const orders = this.orders.filter((order: Order) => {
+            return order.state !== ORDERSTATE.OPENED && (symbol ? order.symbol === symbol : true);
+        });
 
         const tqs = {} as { [key: string]: number };
         orders.forEach((order: Order) => {
             const new_row = this.createRow(order.symbol);
-            new_row.title = order.exec!.orderid!;
-            tqs[order.symbol] = (tqs[order.symbol] ?? 0) + (order.exec!.filled_q ?? 0) * (order.action === ACTION.BUY ? 1 : -1);
+            new_row.title = order.sub!.orderid!;
+            tqs[order.symbol] = (tqs[order.symbol] ?? 0) + (order.exec?.filled_q ?? 0) * (order.action === ACTION.BUY ? 1 : -1);
 
             const cells = Array.from(new_row.children) as HTMLTableCellElement[];
             cells[0]!.textContent = this.parent.eventer!.getScrip(order.symbol).name ?? '';
@@ -156,7 +156,7 @@ export class OrderList implements UIComponent {
             tradeButtons.setAttribute('parentid', this.container.self.id);
             cells[1]?.appendChild(tradeButtons);
 
-            const time = order.exec!.exec_t ?? order.exec!.submit_t;
+            const time = order.exec!.exec_t ?? order.sub!.submit_t;
             cells[2]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
             cells[3]!.textContent = order.action;
             cells[4]!.textContent = String(order.exec!.filled_q ?? 0); // + '/' + order.quantity;

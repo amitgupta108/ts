@@ -69,7 +69,7 @@ export class Position {
     }
 
     handleOrder(order: Order) {
-        this.orders.set(order.exec!.orderid!, order);
+        this.orders.set(order.sub!.orderid!, order);
         if (order.state === ORDERSTATE.OPENED)
             this.openOrder('create');
         else
