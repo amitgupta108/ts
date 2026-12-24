@@ -32,7 +32,7 @@ export class TabGroup implements Container {
 	render(names: string[], eventer: EventTarget) {
 		this.eventer = eventer;
 		this.eventer.addEventListener(`${this.name}-change-tab`, (e: Event) => {
-			if ((e as CustomEvent).detail.tg === this.name)
+			if ((e as CustomEvent).detail.recipient === this.name)
 				this.handleComponentEvent((e as CustomEvent).detail);
 		});
 

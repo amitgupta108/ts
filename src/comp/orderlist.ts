@@ -173,10 +173,11 @@ export class OrderList implements UIComponent {
         cells[2]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
         cells[3]!.textContent = order.action;
         cells[4]!.textContent = String(order.exec?.filled_q ?? 0); // + '/' + order.quantity;
-        cells[5]!.textContent = order.ordertype.slice(0, 1).toUpperCase();
-        cells[6]!.textContent = order.state === ORDERSTATE.COMPLETED ? String(tqty) : '-';
-        cells[7]!.textContent = String((order.state === ORDERSTATE.OPENED ? order.sub?.lmt_price :
-            order.state === ORDERSTATE.CANCELLED ? 0 : order.exec?.pricedAt) ?? 0);
+        cells[5]!.textContent = order.ordertype.slice(0, 2).toUpperCase();
+        cells[6]!.textContent = order.state === ORDERSTATE.COMPLETED ? String(tqty) : String(order.quantity);
+        cells[7]!.textContent = String((order.state === ORDERSTATE.COMPLETED ? order.exec?.pricedAt :
+            order.state === ORDERSTATE.OPENED ? order.sub?.lmt_price : order.state === ORDERSTATE.AWAITED ?
+                order.sub?.trg_price : order.sub?.lmt_price ?? '-'));
         cells[8]!.textContent = order.state.slice(0, 2).toUpperCase();
 
         this.container.self.querySelector('tbody')!.append(new_row);

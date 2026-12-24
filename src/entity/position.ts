@@ -83,7 +83,7 @@ export class Position {
 
     handleOrder(order: Order) {
         this.orders.set(order.sub!.orderid!, order);
-        if (order.state === ORDERSTATE.OPENED)
+        if (order.state === ORDERSTATE.OPENED || order.state === ORDERSTATE.AWAITED)
             this.openOrder('create');
         else
             this.executedOrder(order);
@@ -92,7 +92,8 @@ export class Position {
     }
 
     private openOrder(action: 'create' | 'close') {
-        const opencount = Array.from(this.orders.values()).filter((o) => o.state === ORDERSTATE.OPENED).length;
+        const opencount = Array.from(this.orders.values()).filter((o) => o.state === ORDERSTATE.OPENED
+            || o.state === ORDERSTATE.AWAITED).length;
         const label = this.row!.querySelector('#order-display-btn') as HTMLButtonElement;
         label!.innerText = (opencount === 0 ? 'N' : String(opencount));
         label!.style.backgroundColor = (opencount === 0 ? 'white' : 'skyblue');
@@ -101,16 +102,18 @@ export class Position {
     private executedOrder(order: Order) {
         this.openOrder('close');
         this.value('ltp', order.exec!.pricedAt!);
-        this.calculatePL();
+        this.calculatePLv1(Number(order.exec!.pricedAt!));
 
+        /*
         this.value('booked_qty', this.booked.quantity);
         this.value('realized_pl', this.booked.sellv - this.booked.buyv);
         this.value('avg_price', this.open.avgprice ?? order.exec!.pricedAt!);
         this.value('open_qty', this.open.quantity);
         this.value('unrealized_pl', (Number(this.value('avg_price')!) - order.exec!.pricedAt!) * this.open.quantity);
         this.value('total_pl', Number(this.value('unrealized_pl')) + Number(this.value('realized_pl')));
-
+        
         (this.row!.querySelector('#pos-exit-cb') as HTMLInputElement).disabled = this.open.quantity === 0;
+        */
     }
 
     private calculatePL() {
@@ -144,6 +147,41 @@ export class Position {
             this.open.avgprice = this.open.quantity > 0 ? buyv / buyq : sellv / sellq;
             this.open.pnl = this.open.quantity * (this.open.avgprice - order.exec!.pricedAt!);
         }
+    }
+
+    private calculatePLv1(ltp: number) {
+        const completed = Array.from(this.orders.values()).filter((o) => {
+            return o.state === ORDERSTATE.COMPLETED;
+        });
+
+        let netq = 0; let netv = 0; let tqty = 0; let realized_pl = 0;
+        for (const order of completed) {
+            const price = Number(order.exec!.pricedAt!);
+            const qty = Number(order.exec!.filled_q!);
+            tqty += qty;
+            netq = netq + ((order.action === ACTION.BUY) ? qty : qty * -1);
+            netv = netv + ((order.action === ACTION.SELL) ? qty * price : qty * price * -1); //netv = (+ve)sell - (-ve)buy
+
+            if (netq !== 0) {
+                this.open.quantity = netq;
+                this.open.avgprice = Math.abs(netv / netq);
+                this.open.pnl = (ltp - this.open.avgprice) * this.open.quantity;
+            } else {
+                this.booked.quantity = tqty / 2;
+                this.open.quantity = 0;
+                realized_pl = realized_pl + netv;
+                netq = 0;
+                netv = 0;
+                this.open.pnl = 0;
+                this.open.avgprice = 0;
+            }
+        }
+        this.value('booked_qty', this.booked.quantity);
+        this.value('realized_pl', realized_pl);
+        this.value('avg_price', this.open.avgprice);
+        this.value('open_qty', this.open.quantity);
+        this.value('unrealized_pl', this.open.pnl);
+        this.value('total_pl', this.open.pnl + realized_pl);
     }
 
     onQuote(q: Quote) {

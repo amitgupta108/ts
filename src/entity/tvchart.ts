@@ -3,7 +3,7 @@ import type { IChartApi, ISeriesApi, SeriesType, UTCTimestamp } from 'lightweigh
 
 import { UIApp } from '../app/ui.js';
 import { HTMLContainer } from '../comp/html/container.js';
-import type { ChartLayout, EventMessage } from "../utils/types.js"
+import type { ChartLayout, EventMessage, Quote } from "../utils/types.js"
 import type { UIComponent } from '../utils/interfaces.js';
 import { tg_1_id, tg_1_tabs } from '../utils/constants.js';
 
@@ -37,7 +37,8 @@ const chartOptions = {
 
 type SeriesWrapper = {
     ref: ISeriesApi<SeriesType>,
-    ema_ref: ISeriesApi<SeriesType>
+    ema_ref: ISeriesApi<SeriesType>,
+    lastQ?: any
 }
 
 export class TVChart implements UIComponent {
@@ -59,7 +60,7 @@ export class TVChart implements UIComponent {
         });
 
         this.parent.eventer?.addEventListener('quote', (e: any) => {
-            this.renderChart(e.detail.symbol!, e.detail);
+            this.onQuote(e.detail.symbol!, e.detail);
         });
 
         this.parent.eventer?.addEventListener('history', (e: any) => {
@@ -122,7 +123,7 @@ export class TVChart implements UIComponent {
             this.load(layout);
 
             this.parent.eventer?.dispatchEvent(new CustomEvent(`${tg_1_id}-change-tab`, {
-                detail: { recipient: tg_1_id, key: tg_1_tabs[1] }
+                detail: { recipient: tg_1_id, key: tg_1_tabs[1] } as EventMessage
             }));
         }
     }
@@ -159,6 +160,8 @@ export class TVChart implements UIComponent {
     private renderHistory(symbol: string, qs: any[]) {
         const s = this.series.get(symbol)!;
         s.ref.setData(qs);
+        s.lastQ = { ltp: qs[qs.length - 1]?.close ?? 0, ltt: qs[qs.length - 1]?.time ?? 0 };
+
         if (s.ema_ref != undefined)
             s.ema_ref.setData(qs);
 
@@ -212,11 +215,26 @@ export class TVChart implements UIComponent {
         return qs;
     }
 
-    private renderChart(symbol: string, q: any) {
-        if (this.series.get(symbol) === undefined)
-            return;
-
+    private onQuote(symbol: string, q: any) {
         const s = this.series.get(symbol)!;
+        if (s !== undefined) {
+            s['lastQ'] = q;
+            this.renderChart(s);
+            const st = this.series.get('ST');
+            if (st) {
+                const ltp = Array.from(this.series.entries()).reduce((acc: number, [key, val]: [string, SeriesWrapper]) => {
+                    return acc + (key === 'ST' ? 0 : (Number(val.lastQ?.ltp ?? 0) !== 0 ? Number(val.lastQ?.ltp) : -1 * acc));
+                }, 0);
+                if (ltp !== 0) {
+                    st.lastQ = { ltp: ltp, ltt: q.ltt };
+                    this.renderChart(st);
+                }
+            }
+        }
+    }
+
+    private renderChart(s: SeriesWrapper) {
+        const q = s.lastQ!;
         var curCandle = s.ref.data().at(-1) as any;
         const newCan = curCandle === undefined || nTVtime(q.ltt) - curCandle.time > 299;
         let c;
