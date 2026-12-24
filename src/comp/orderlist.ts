@@ -11,7 +11,8 @@ export class OrderList implements UIComponent {
     name: string;
     container: HTMLContainer;
     parent: UIApp;
-    orders: Order[] = [];
+    //orders: Order[] = [];
+    ordersMap: Map<string, Order> = new Map();
     row_listener: Function = this.handleRowBtnClick;
 
     constructor(name: string, id: string, parent: UIApp) {
@@ -51,10 +52,10 @@ export class OrderList implements UIComponent {
         const button_bar = this.container.self.querySelector('.order-list-button-bar') as HTMLDivElement;
         button_bar!.innerHTML = '';
 
-        const refresh_btn = document.createElement('button');
-        refresh_btn.innerText = 'Refresh';
-        refresh_btn.classList.add('barely-raised-btn');
-        button_bar!.appendChild(refresh_btn);
+        const reset_btn = document.createElement('button');
+        reset_btn.innerText = 'Reset';
+        reset_btn.classList.add('barely-raised-btn');
+        button_bar!.appendChild(reset_btn);
 
         for (const s of symbols) {
             const btn = document.createElement('button');
@@ -73,7 +74,7 @@ export class OrderList implements UIComponent {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const clicked = e.target as HTMLElement;
-                if (clicked.innerText === "Refresh")
+                if (clicked.innerText === "Reset")
                     this.orderRows();
                 else
                     this.orderRows(clicked.title);
@@ -84,7 +85,7 @@ export class OrderList implements UIComponent {
     private setupListenersEx() {
         this.parent.eventer!.addEventListener('order', (e: Event) => {
             const order = (e as CustomEvent<Order>).detail;
-            this.orders.push(order);
+            this.ordersMap.set(order.sub!.orderid!, order);
         });
 
         this.parent.eventer!.addEventListener('orderbook', (e: Event) => {
@@ -122,12 +123,18 @@ export class OrderList implements UIComponent {
     */
 
     private listOrdersAll(orders: Order[]) {
-        this.orders = orders;
-        const symbols = [...new Set(orders.map((order: Order) => {
-            return order.symbol;
-        }))];
+        //this.orders = orders;
+        this.ordersMap.clear();
+
+        let symbols = [] as string[];
+        for (const order of orders) {
+            this.ordersMap.set(order.sub!.orderid!, order);
+            symbols.push(order.symbol);
+        }
+        symbols = [...new Set(symbols)];
         if (symbols.length > 1)
             this.selector(symbols);
+
         this.orderRows();
     }
 
@@ -135,39 +142,44 @@ export class OrderList implements UIComponent {
         const tbody = this.container.self.querySelector('tbody') as HTMLTableSectionElement;
         tbody.innerHTML = '';
 
-        const orders = this.orders.filter((order: Order) => {
-            return order.state !== ORDERSTATE.OPENED && (symbol ? order.symbol === symbol : true);
-        });
+        const tqty = {} as { [key: string]: number };
 
-        const tqs = {} as { [key: string]: number };
-        orders.forEach((order: Order) => {
-            const new_row = this.createRow(order.symbol);
-            new_row.title = order.sub!.orderid!;
-            tqs[order.symbol] = (tqs[order.symbol] ?? 0) + (order.exec?.filled_q ?? 0) * (order.action === ACTION.BUY ? 1 : -1);
+        for (const [orderid, order] of this.ordersMap.entries()) {
+            if (symbol && symbol !== order.symbol)
+                continue;
 
-            const cells = Array.from(new_row.children) as HTMLTableCellElement[];
-            cells[0]!.textContent = this.parent.eventer!.getScrip(order.symbol).name ?? '';
+            tqty[order.symbol] = (tqty[order.symbol] ?? 0) + (order.exec?.filled_q ?? 0) * (order.action === ACTION.BUY ? 1 : -1);
+            this.appendRow(order, tqty[order.symbol]);
+        }
+    }
 
-            //if (order.state === ORDERSTATE.OPENED)
-            //    this.cancelDialog(cells[8] as HTMLTableCellElement);
-            cells[1]?.classList.add('hover-cell');
-            const tradeButtons = new TradeButtons();
-            tradeButtons.setAttribute('symbol', order.symbol);
-            tradeButtons.setAttribute('parentid', this.container.self.id);
-            cells[1]?.appendChild(tradeButtons);
+    private appendRow(order: Order, tqty: number = 0) {
+        const new_row = this.createRow(order.symbol);
 
-            const time = order.exec!.exec_t ?? order.sub!.submit_t;
-            cells[2]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
-            cells[3]!.textContent = order.action;
-            cells[4]!.textContent = String(order.exec!.filled_q ?? 0); // + '/' + order.quantity;
-            cells[5]!.textContent = order.ordertype.slice(0, 1).toUpperCase();
-            cells[6]!.textContent = order.state === ORDERSTATE.COMPLETED ? String(tqs[order.symbol] ?? 0) : '-';
-            cells[7]!.textContent = String((order.state === ORDERSTATE.OPENED ? order.sub!.lmt_price :
-                order.state === ORDERSTATE.CANCELLED ? 0 : order.exec!.pricedAt));
-            cells[8]!.textContent = order.state.slice(0, 2).toUpperCase();
+        new_row.title = order.sub!.orderid!;
 
-            this.container.self.querySelector('tbody')!.append(new_row);
-        });
+        const cells = Array.from(new_row.children) as HTMLTableCellElement[];
+        cells[0]!.textContent = this.parent.eventer!.getScrip(order.symbol).name ?? '';
+
+        //if (order.state === ORDERSTATE.OPENED)
+        //    this.cancelDialog(cells[8] as HTMLTableCellElement);
+        cells[1]?.classList.add('hover-cell');
+        const tradeButtons = new TradeButtons();
+        tradeButtons.setAttribute('symbol', order.symbol);
+        tradeButtons.setAttribute('parentid', this.container.self.id);
+        cells[1]?.appendChild(tradeButtons);
+
+        const time = order.exec?.exec_t ?? order.sub?.submit_t ?? '-';
+        cells[2]!.textContent = (time) ? new Date(time).toLocaleTimeString() : '-';
+        cells[3]!.textContent = order.action;
+        cells[4]!.textContent = String(order.exec?.filled_q ?? 0); // + '/' + order.quantity;
+        cells[5]!.textContent = order.ordertype.slice(0, 1).toUpperCase();
+        cells[6]!.textContent = order.state === ORDERSTATE.COMPLETED ? String(tqty) : '-';
+        cells[7]!.textContent = String((order.state === ORDERSTATE.OPENED ? order.sub?.lmt_price :
+            order.state === ORDERSTATE.CANCELLED ? 0 : order.exec?.pricedAt) ?? 0);
+        cells[8]!.textContent = order.state.slice(0, 2).toUpperCase();
+
+        this.container.self.querySelector('tbody')!.append(new_row);
     }
 
     private createRow(symbol: string) {

@@ -110,8 +110,11 @@ export class ServerInterface {
             });
 
             this.socket?.on("exit", (response: string) => {
-                if (response === 'user initiated')
-                    window.location.reload();
+                if (response === 'user initiated') {
+                    let href = window.location.href;
+                    href = href.endsWith('&reconnect=false') ? href : href + '&reconnect=false';
+                    window.location.assign(href);
+                }
             });
 
             this.socket?.on("hb", (resp: any) => {
@@ -134,6 +137,10 @@ export class ServerInterface {
             fExpiry: this.profile?.fExpiry,
             oExpiries: this.profile?.oExpiries,
         });
+    }
+
+    disconnect() {
+        this.socket?.disconnect();
     }
 
     expiries(): void {

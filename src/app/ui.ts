@@ -36,14 +36,13 @@ export class UIApp {
         this.infobar = new Bar('left-top-pane', this);
     }
 
-    init(profile: AppProfile, isConnected: boolean) {
+    init(profile: AppProfile) {
         if (this.apploaded)
             return;
 
         this.profile = profile;
         this.eventer = this.parent.eventer;
         this.navbar.init(profile);
-        this.navbar.connected(isConnected);
 
         this.eventer.addEventListener('infobar', (e: CustomEventInit<EventMessage>) => {
             if (e.detail?.key === 'authcode') {
@@ -65,7 +64,7 @@ export class UIApp {
     }
 
     connect() {
-        this.parent.connect(this.profile!);
+        this.parent.connect();
     }
 
     private tg1_load(labels: string[]) {
@@ -130,8 +129,8 @@ export class UIApp {
 
     requestHistory(symbols: string[]) {
         const req: any = {
-            startTime: this.profile!.lookbackstart,
-            endTime: this.profile!.lookbackend,
+            startTime: this.profile!.lookbackstart * 1000,
+            endTime: this.profile!.lookbackend * 1000,
             interval: '5minute'
         };
         this.parent.history({ ...req, symbols: symbols });
@@ -155,6 +154,10 @@ export class UIApp {
         this.floater_chart.addComponent(new TVChart('big-chart', this), 'Floating Chart');
         this.floater_chart.init();
         this.floater_chart.display(true);
+    }
+
+    disconnect() {
+        this.parent.disconnect();
     }
 
     exit() {

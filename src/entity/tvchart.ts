@@ -109,7 +109,7 @@ export class TVChart implements UIComponent {
         if (message.recipient !== this.container.self.id)
             return;
 
-        if (message.key === 'run-btn') {
+        if (message.key === 'load-btn') {
             const symbols = this.parent.getSymbolsByNames(['FUT', 'IDX']);
             const layout = this.getChartConfig('FUT', symbols);
             this.load(layout);

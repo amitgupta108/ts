@@ -1,9 +1,10 @@
-import type { BookedPosition, OpenPosition, Order, Quote } from "../utils/types.js";
-import { ACTION, ORDERSTATE } from "../utils/types.js";
-import { RowFactory } from "../utils/factory.js";
-import { UIApp } from "../app/ui.js";
 import type { HTMLContainer } from "../comp/html/container.js";
+import { UIApp } from "../app/ui.js";
+import { RowFactory } from "../utils/factory.js";
 import { tg_3_id, tg_3_tabs } from "../utils/constants.js";
+import { ORDERSTATE, ORDERTYPE, ACTION } from '../utils/types.js';
+import type { BookedPosition, OpenPosition, Order, Quote, TOrder } from "../utils/types.js";
+
 const decimal2 = ['realized_pl', 'avg_price', 'ltp', 'unrealized_pl', 'total_pl'];
 
 export class Position {
@@ -54,8 +55,20 @@ export class Position {
             e.stopPropagation();
             if ((e.target as HTMLButtonElement).id === 'order-display-btn')
                 this.parent.eventer?.dispatchEvent(new CustomEvent('tg-tab-change', { detail: { tg: tg_3_id, key: tg_3_tabs[1], value: this.symbol } }));
+            else if ((e.target as HTMLButtonElement).id === 'div_trans_btn')
+                this.createOrder(e.target as HTMLButtonElement, this.row!);
         }, true);
+    }
 
+    private createOrder(clicked: HTMLElement, parent: HTMLTableRowElement) {
+        const order: TOrder = {
+            symbol: parent.title,
+            action: clicked.innerText as ACTION,
+            quantity: 1,
+            ordertype: ORDERTYPE.MARKET,
+            state: ORDERSTATE.NEW
+        };
+        this.parent.eventer?.dispatchEvent(new CustomEvent('neworders', { detail: [order] }));
     }
 
     value(p: string, v: number | string | undefined = undefined): string | undefined {
@@ -138,4 +151,41 @@ export class Position {
         this.value('unrealized_pl', (Number(this.value('ltp')!) - Number(this.value('avg_price')!)) * this.open.quantity);
         this.value('total_pl', (Number(this.value('unrealized_pl')) + Number(this.value('realized_pl'))));
     }
+    /*
+    private calculatePLv2() {
+        this.value('realized_pl', 0);
+        this.value('avg_price', 0);
+        this.value('open_qty', 0);
+        this.value('unrealized_pl', 0);
+        this.value('total_pl', 0);
+
+        const completed = Array.from(this.orders.values()).filter((o) => {
+            return o.state === ORDERSTATE.COMPLETED;
+        });
+
+        let netq = 0; let netv = 0; let count = 0;
+        for (const order of completed) {
+            const price = Number(order.exec!.pricedAt!);
+            const qty = Number(order.exec!.filled_q!);
+            netq = netq + ((order.action === ACTION.BUY) ? qty : qty * -1);
+            netv = netv + ((order.action === ACTION.SELL) ? qty * price : qty * price * -1); //netv = (+ve)sell - (-ve)buy
+            count++;
+            if (netq === 0) {
+                this.value('realized_pl', Number(this.value('realized_pl') ?? 0) + netv);
+                this.value('avg_price', 0);
+                this.value('open_qty', 0);
+                //this.value('unrealized_pl', 0);
+                count = 0;
+                netv = 0;
+            }
+            else {
+                this.value('open_qty', netq);
+                const avgprice = (Number(this.value('avg_price') ?? 0) + Number(order.exec!.pricedAt!)) / count;
+                this.value('avg_price', avgprice);
+                this.value('unrealized_pl', netv - (Math.abs(netq) * Number(this.value('ltp'))));
+            }
+            this.value('total_pl', (Number(this.value('unrealized_pl')) + Number(this.value('realized_pl'))));
+        }
+    }
+    */
 }

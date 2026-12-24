@@ -12,13 +12,16 @@ import type { AppProfile } from "./utils/types.js";
 
 const urlParams = new URLSearchParams(window.location.search);
 const id = urlParams.get('id');
+const reconnect = urlParams.get('reconnect');
 
 const session = new Session();
+const app = new TPWebApp();
 
 session.init(id as string)
     .then((profile: AppProfile) => {
-        const app = new TPWebApp();
-        app.connect(profile);
+        app.init(profile);
+        if (reconnect !== 'false')
+            app.connect();
     }).catch((err) => {
         console.error(err);
     });

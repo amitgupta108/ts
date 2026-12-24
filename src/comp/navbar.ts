@@ -24,7 +24,7 @@ export class NavBar implements UIComponent {
 
         const html_btn_set_1 = this.itemSet(
             [{ key: 'connect', type: 'button', text: 'Connect' },
-            { key: 'start', type: 'button', text: 'Start' }]
+            { key: 'disconnect', type: 'button', text: 'Disconnect' }]
         );
         btn_set_1_div.append(...html_btn_set_1);
         this.container!.self.appendChild(btn_set_1_div);
@@ -99,8 +99,8 @@ export class NavBar implements UIComponent {
         this.labels.find(x => x.id === 'navbar-date-lbl')!.textContent = new Date(profile.startTime * 1000).toLocaleDateString()
 
         const label = this.labels.find(x => x.id === 'navbar-mode-lbl')!;
-        if (profile.mode === 'HISTORY') {
-            label.innerText = "HISTORY"
+        if (profile.mode === 'REPLAY') {
+            label.innerText = 'REPLAY'
             label.style.color = "#50a2e6ff";
         }
         else if (profile.mode.includes('TS')) {
@@ -125,19 +125,19 @@ export class NavBar implements UIComponent {
         this.parent.eventer!.addEventListener('isConnected', (state: any) => {
             this.connected(state?.detail?.connected);
         });
+        let spot_ltp = '0'; let fut_ltp = '0';
         this.parent.eventer!.addEventListener('quote', (data: any) => {
             const q = data.detail;
-            let spot_ltp = '0'; let fut_ltp = '0';
 
             if (q.symbol === this.parent.getProfileProperty('stockCode')) {
                 spot_ltp = q.ltp.toFixed(2);
                 this.labels[7]!.textContent = spot_ltp;
-                document.title = `F:${fut_ltp}| S:${spot_ltp}`;
+                document.title = `F:${fut_ltp} | S:${spot_ltp}`;
             }
             else if (q.symbol.endsWith('FUT')) {
                 fut_ltp = q.ltp.toFixed(2);
                 this.labels[5]!.textContent = fut_ltp;
-                document.title = `F:${fut_ltp}| S:${spot_ltp}`;
+                document.title = `F:${fut_ltp} | S:${spot_ltp}`;
                 this.labels[3]!.textContent = new Date(q.ltt * 1000).toLocaleTimeString();
             }
         });
@@ -149,19 +149,11 @@ export class NavBar implements UIComponent {
     private onClick(e: Event, btn: HTMLButtonElement) {
         if (btn.id === "navbar-connect-btn") {
             this.parent.connect();
-        } else if (btn.id === "navbar-start-btn") {
-            this.parent.start();
+        } else if (btn.id === "navbar-disconnect-btn") {
+            this.parent.disconnect();
         } else if (btn.id === "navbar-exit-btn") {
             this.parent.exit();
         }
-    }
-
-    enableButton(name: string) {
-        this.btns.find(x => x.id == name)!.disabled = false;
-    }
-
-    private disableButton(name: string) {
-        this.btns.find(x => x.id == name)!.disabled = true;
     }
 
     connected(flag: boolean) {

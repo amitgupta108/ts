@@ -11,6 +11,7 @@ export class TPWebApp {
     profile?: AppProfile;
     uiApp: UIApp;
     eventer: EventService;
+    initialized: boolean = false;
 
     constructor() {
         this.uiApp = new UIApp(this);
@@ -18,16 +19,22 @@ export class TPWebApp {
         this.serverRef = new ServerInterface(this.eventer);
     }
 
-    connect(profile: AppProfile): void {
-        try {
-            this.profile = profile;
-            const isConnected = this.serverRef.connect(host, profile);
+    init(profile: AppProfile): void {
+        this.profile = profile;
 
-            this.uiApp.init(profile, isConnected);
-            this.eventer.init(profile);
-        } catch (error) {
-            console.error(error);
-        }
+        this.uiApp.init(profile);
+        this.eventer.init(profile);
+
+        this.initialized = true;
+    }
+
+    connect(): void {
+        if (this.initialized)
+            this.serverRef.connect(host, this.profile!);
+    }
+
+    disconnect() {
+        this.serverRef.disconnect();
     }
 
     start() {

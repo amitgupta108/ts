@@ -70,8 +70,8 @@ export class TabGroup implements Container {
 			btn.addEventListener('click', (e: MouseEvent) => {
 				this.handleEvent(btn.id as string);
 			});
-			btn.textContent = i === 0 ? '>' : i === 1 ? '||' : i === 2 ? '^' : '-';
-			btn.id = i === 0 ? 'run-btn' : i === 1 ? 'stop-btn' : i === 2 ? 'load-btn' : 'other-btn';
+			btn.textContent = i === 0 ? '^' : i === 1 ? '>' : i === 2 ? '||' : '-';
+			btn.id = i === 0 ? 'load-btn' : i === 1 ? 'run-btn' : i === 2 ? 'stop-btn' : 'other-btn';
 			btn.classList.add('smallbutton');
 			btn.classList.add('order');
 			action_tab.appendChild(btn);
