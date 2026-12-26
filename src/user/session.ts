@@ -1,4 +1,4 @@
-import type { AppProfile, HistoryRequest, ChartRequest } from "../utils/types.js";
+import type { AppProfile} from "../utils/types.js";
 import { Authorizer } from "../services/auth.js";
 
 export class Session {

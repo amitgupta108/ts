@@ -7,6 +7,7 @@ export class NavBar implements UIComponent {
     private parent: UIApp;
     private btns: HTMLButtonElement[] = [];
     private labels: HTMLLabelElement[] = [];
+    profile?: AppProfile;
     container: HTMLContainer;
 
     constructor(id: string, parent: UIApp) {
@@ -64,7 +65,7 @@ export class NavBar implements UIComponent {
         this.labels = Array.from(ticker.getElementsByTagName('label'));
     }
 
-    private itemSet(controls: { key: string, type: string, text: string }[]): HTMLElement[] {
+    private itemSet(controls: { key: string, type: string, text: string; }[]): HTMLElement[] {
         const item_set: Array<HTMLElement> = [];
 
         for (const control of controls) {
@@ -80,7 +81,7 @@ export class NavBar implements UIComponent {
                 value.id = `navbar-${control.key}-lbl`;
                 value.classList.add('navbar-lbl');
                 value.innerText = '';
-                value.style.width = '90px'
+                value.style.width = '90px';
                 if (control.text !== '@')
                     item_set.push(value);
             } else {
@@ -95,17 +96,18 @@ export class NavBar implements UIComponent {
     }
 
     init(profile: AppProfile) {
+        this.profile = profile;
         this.labels.find(x => x.id === 'navbar-stock-lbl')!.textContent = profile.stockCode;
-        this.labels.find(x => x.id === 'navbar-date-lbl')!.textContent = new Date(profile.startTime * 1000).toLocaleDateString()
+        this.labels.find(x => x.id === 'navbar-date-lbl')!.textContent = new Date(profile.startTime * 1000).toLocaleDateString();
 
         const label = this.labels.find(x => x.id === 'navbar-mode-lbl')!;
         if (profile.mode === 'REPLAY') {
-            label.innerText = 'REPLAY'
+            label.innerText = 'REPLAY';
             label.style.color = "#50a2e6ff";
         }
         else if (profile.mode.includes('TS')) {
-            label.innerText = "SIM"
-            label.style.color = "#538a47ff"
+            label.innerText = "SIM";
+            label.style.color = "#538a47ff";
         }
         else {
             label.innerText = 'LIVE';

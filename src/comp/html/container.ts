@@ -1,32 +1,37 @@
-import type { Container } from '../../utils/interfaces.js'
+import type { Container } from '../../utils/interfaces.js';
 import type { EventMessage } from '../../utils/types.js';
 
-export class HTMLContainer extends EventTarget implements Container {
+export class TopContainer {
+    static topContainers = new Map<string, HTMLDivElement>();
 
+    static getInstance(id: string): HTMLDivElement {
+        return this.topContainers.getOrInsertComputed(id, () => document.getElementById(id) as HTMLDivElement);
+    }
+}
+
+export class HTMLContainer implements Container {
     static instances = new Map<string, HTMLContainer>();
-
     static getInstance(id: string): HTMLContainer {
         let c = HTMLContainer.instances.get(id);
         if (!c) {
             c = new HTMLContainer(id);
-            this.instances.set(id, c);
+            HTMLContainer.instances.set(id, c);
         }
         return c;
     }
 
     self: HTMLDivElement;
+    attached: boolean = false;
     constructor(id: string) {
-        super();
-        if (this.constructor.name !== 'HTMLContainer') {
+        if (this.constructor.name !== 'HTMLContainer')
             throw new Error("HTMLContainer cannot be instantiated directly");
-        }
-        let div = document.getElementById(id) as HTMLDivElement;
-        if (!div) {
-            div = document.createElement("div") as HTMLDivElement;
-            div.id = id;
-            document.body.appendChild(div);
-        }
-        this.self = div;
+
+        this.self = document.getElementById(id) as HTMLDivElement ?? document.createElement("div") as HTMLDivElement;
+        this.self.id = id;
+    }
+
+    addHeader() {
+
     }
 
     handleComponentEvent(message: EventMessage): void {

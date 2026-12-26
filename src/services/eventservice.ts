@@ -1,4 +1,4 @@
-import type { Quote, Scrip, OptionType, ExQuote, AppProfile } from "../utils/types.js";
+import type { Quote, Scrip, OptionType, AppProfile } from "../utils/types.js";
 
 export class EventService extends EventTarget {
     public lastfq?: Quote;
@@ -51,7 +51,7 @@ export class EventService extends EventTarget {
 
     private emitQuote(q: Quote) {
         if (!q || !q.symbol)
-            return
+            return;
 
         this.dispatchEvent(new CustomEvent('quote', { detail: q }));
         /*const s: Scrip = this.getScrip(q.symbol);

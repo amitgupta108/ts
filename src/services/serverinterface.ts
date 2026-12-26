@@ -143,7 +143,7 @@ export class ServerInterface {
         this.socket?.disconnect();
     }
 
-    expiries(): void {
+    getExpiries(): void {
         this.emit('expiries', this.profile?.stockCode);
     }
 

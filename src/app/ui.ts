@@ -14,6 +14,7 @@ import { OrderList } from '../comp/orderlist.js';
 import { TVChart } from '../entity/tvchart.js';
 import type { UIComponent } from '../utils/interfaces.js';
 import { Bar } from '../comp/bar.js';
+import { TCOptionChains } from '../entity/tcoptionchain.js';
 
 export class UIApp {
     parent: TPWebApp;
@@ -22,8 +23,9 @@ export class UIApp {
     infobar: Bar;
     layout: Layout;
     tg_1_components: UIComponent[] = [];
-    tg_2_components: UIComponent[] = [];
+    //tg_2_components: UIComponent[] = [];
     tg_3_components: UIComponent[] = [];
+    optionChains?: TCOptionChains;
     floater_chart?: Floater;
     order_window?: OrderWindow;
     apploaded: boolean = false;
@@ -31,7 +33,7 @@ export class UIApp {
 
     constructor(parent: TPWebApp) {
         this.parent = parent;
-        this.layout = new Layout([tg_1_id, tg_2_id, tg_3_id]);
+        this.layout = new Layout();
         this.navbar = new NavBar('nav-bar', this);
         this.infobar = new Bar('left-top-pane', this);
     }
@@ -48,14 +50,17 @@ export class UIApp {
             if (e.detail?.key === 'authcode') {
                 this.parent.brokerlogin(e.detail.value! as string);
             }
-        })
+        });
         this.infobar.init();
 
         const tg_2_tabs = profile.oExpiries!;
-        this.layout.init([tg_1_tabs, tg_2_tabs, tg_3_tabs], this.eventer);
+        this.layout.init([tg_1_id, tg_3_id], this.eventer);
         this.tg1_load(tg_1_tabs);
-        this.tg2_load(tg_2_tabs);
+        //this.tg2_load(tg_2_tabs);
         this.tg3_load(tg_3_tabs);
+
+        this.optionChains = new TCOptionChains('OptionChains', 'right-top-pane', this);
+        this.optionChains.init();
 
         this.order_window = new OrderWindow('order-window', this);
         this.order_window.init();
@@ -76,7 +81,7 @@ export class UIApp {
         this.tg_1_components.push(tg1_tab2);
         tg1_tab2.init();
     }
-
+    /*
     private tg2_load(labels: string[]) {
         const tg2_tab1 = new OptionChain('current', labels[0]!, `${tg_2_id}_${labels[0]}_content`, this);
         this.tg_2_components.push(tg2_tab1);
@@ -84,16 +89,11 @@ export class UIApp {
 
         if (labels[1]) {
             const tg2_tab2 = new OptionChain('next', labels[1], `${tg_2_id}_${labels[1]}_content`, this);
-            this.tg_2_components.push(tg2_tab2)
+            this.tg_2_components.push(tg2_tab2);
             tg2_tab2.init();
         }
-        this.eventer?.addEventListener(`${tg_2_id}_tgpanel`, (event: CustomEventInit<EventMessage>) => {
-            const msg = event.detail as EventMessage;
-            if (msg.key === 'load-btn')
-                this.parent.subscribe([`${this.profile!.stockCode}#optionchain#${msg.value}`] as string[]);
-        });
     }
-
+    */
     private tg3_load(labels: string[]) {
         const tg3_tab1 = new Positions(`${tg_3_id}_${labels[0]}_content`, this);
         this.tg_3_components.push(tg3_tab1);
@@ -110,6 +110,10 @@ export class UIApp {
             else if (msg.key === 'run-btn')
                 this.parent.positions();
         });
+    }
+
+    getExpiries(): string[] {
+        return this.parent.getExpiries();
     }
 
     getProfileProperty(property: "stockCode" | "fExpiry" | "oExpiries" | "appid"): number | string | undefined | string[] {
@@ -172,10 +176,5 @@ export class UIApp {
         ];
         this.requestHistory(symbols);
         //this.parent.start();
-    }
-
-    filterOrders(shortname: string) {
-        //this.orderlist?.filterOrders(shortname);
-        this.layout.getPositionsGroup().switchTabs('Orderbook');
     }
 }

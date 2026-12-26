@@ -1,3 +1,4 @@
+import { TopContainer } from "./container.js";
 import { HTMLContainer } from "./container.js";
 import type { Container } from "../../utils/interfaces.js";
 import type { EventMessage } from "../../utils/types.js";
@@ -20,7 +21,7 @@ export class TabGroup implements Container {
 	};
 
 	constructor(name: string, containerid: string) {
-		this.self = HTMLContainer.getInstance(containerid).self;
+		this.self = TopContainer.getInstance(containerid);
 		this.name = name;
 
 		this.self.classList.add("content-box");

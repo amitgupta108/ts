@@ -33,9 +33,6 @@ export class OptionChain implements UIComponent {
     }
 
     init() {
-        //const header = document.createElement('div');
-        //header.id = `${this.name}_header`;
-        //header.classList.add('oc-header');
 
         const h_call_tbl = document.createElement('table');
         h_call_tbl.classList.add('oc-table');
@@ -52,11 +49,11 @@ export class OptionChain implements UIComponent {
         this.setupListenersEx();
     }
 
-    decorate(symbol: string, decoration: { key: string, value: any }) {
+    decorate(symbol: string, decoration: { key: string, value: any; }) {
         const row = this.row_map.get(symbol);
         if (row !== undefined) {
             if (decoration.key === 'highlight')
-                this.highlightRow(symbol, row, decoration.value)
+                this.highlightRow(symbol, row, decoration.value);
             else if (decoration.key === 'positionsize')
                 this.showOpenPosition(symbol, row, decoration.value);
         }
@@ -101,36 +98,7 @@ export class OptionChain implements UIComponent {
                 if (qA?.length > 0)
                     this.onUQuote({ symbol: fSymbol || '', ltp: qA.at(-1)![4], ltt: qA.at(-1)![0], key: 'FUT', exchange: '' });
             }
-        })
-
-        this.parent.eventer?.addEventListener('expiries', (event: any) => {
-            const expiries = event.detail.slice(0, 4) as string[];
-            const header = this.container.self.querySelector(`#${this.name}_header`);
-            header!.innerHTML = '';
-
-            for (const expiry of expiries) {
-                const btn = document.createElement('button');
-                btn.innerText = expiry;
-                btn.id = expiry + '-btn';
-                btn.classList.add('barely-raised-btn');
-                btn.addEventListener('click', (e: Event) => {
-                    e.stopPropagation();
-                    this.handleExpirySelect(e);
-                });
-                header!.appendChild(btn);
-            }
         });
-
-        this.container.addEventListener('tgpanel', (event: CustomEventInit<EventMessage>) => {
-            this.handleContainerEvent(event.detail!);
-        });
-    }
-
-    private handleExpirySelect(e: Event) {
-        const btn = e.target as HTMLButtonElement;
-        const expiry = btn.id.replace('-btn', '');
-        this.expiry = expiry;
-        this.container.self.querySelector(`#${this.name}_header`)!.innerHTML = '';
     }
 
     private handleRowEvent(e: Event) {

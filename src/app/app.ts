@@ -1,95 +1,110 @@
 import { ServerInterface } from '../services/serverinterface.js';
 import type { AppProfile, Order } from '../utils/types.js';
-import { UIApp } from './ui.js'
+import { UIApp } from './ui.js';
 import { host } from '../utils/constants.js';
-import { GreeksCalculator } from '../services/greeks.js';
 import { EventService } from '../services/eventservice.js';
+import { Authorizer } from '../services/auth.js';
 
 export class TPWebApp {
+	private serverRef: ServerInterface;
+	profile: AppProfile | undefined;
+	uiApp: UIApp;
+	eventer: EventService;
+	initialized: boolean = false;
 
-    private serverRef: ServerInterface;
-    profile?: AppProfile;
-    uiApp: UIApp;
-    eventer: EventService;
-    initialized: boolean = false;
+	constructor() {
+		this.uiApp = new UIApp(this);
+		this.eventer = new EventService();
+		this.serverRef = new ServerInterface(this.eventer);
+	}
 
-    constructor() {
-        this.uiApp = new UIApp(this);
-        this.eventer = new EventService();
-        this.serverRef = new ServerInterface(this.eventer);
-    }
+	async init(id: string, reconnect: boolean = true): Promise<boolean> {
+		if (!this.initialized) {
+			this.profile = await this.loadProfile(id);
+			if (!this.profile)
+				return this.initialized;
 
-    init(profile: AppProfile): void {
-        this.profile = profile;
+			this.eventer.init(this.profile);
+			this.uiApp.init(this.profile!);
+			this.initialized = true;
 
-        this.uiApp.init(profile);
-        this.eventer.init(profile);
+			if (reconnect)
+				this.connect();
+		}
+		return this.initialized;
+	}
 
-        this.initialized = true;
-    }
+	async loadProfile(id: string) {
+		const auth = new Authorizer();
+		return await auth.loadAppProfile(id);
+	}
 
-    connect(): void {
-        if (this.initialized)
-            this.serverRef.connect(host, this.profile!);
-    }
+	connect(): void {
+		if (!this.profile) {
+			console.error("No profile found, cannot connect");
+			return;
+		}
+		this.serverRef.connect(host, this.profile!);
+	}
 
-    disconnect() {
-        this.serverRef.disconnect();
-    }
+	disconnect() {
+		this.serverRef.disconnect();
+	}
 
-    start() {
-        if (!this.profile) {
-            console.error("No profile found, cannot start session");
-            return;
-        }
-        this.serverRef?.start();
-    }
+	start() {
+		if (!this.profile) {
+			console.error("No profile found, cannot start session");
+			return;
+		}
+		this.serverRef?.start();
+	}
 
-    expiries(): void {
-        if (!this.profile) {
-            console.error("No profile found, cannot start session");
-            return;
-        }
-        this.serverRef?.expiries();
-    }
+	getExpiries(): string[] {
+		if (!this.profile) {
+			console.error("No profile found, cannot start session");
+			return [];
+		}
+		this.serverRef.getExpiries();
+		return [];
+	}
 
-    history(request: any) {
-        if (!this.profile) {
-            console.error("No profile found, cannot start session");
-            return;
-        }
-        this.serverRef?.history(request);
-    }
+	history(request: any) {
+		if (!this.profile) {
+			console.error("No profile found, cannot start session");
+			return;
+		}
+		this.serverRef?.history(request);
+	}
 
-    subscribe(symbols: string[]) {
-        this.serverRef?.subscribe(symbols);
-    }
+	subscribe(symbols: string[]) {
+		this.serverRef?.subscribe(symbols);
+	}
 
-    unsubscribe(symbols: string[]) {
-        this.serverRef?.unsubscribe(symbols);
-    }
+	unsubscribe(symbols: string[]) {
+		this.serverRef?.unsubscribe(symbols);
+	}
 
-    submitOrders(orders: Order[]) {
-        this.serverRef?.submitOrders(orders);
-    }
+	submitOrders(orders: Order[]) {
+		this.serverRef?.submitOrders(orders);
+	}
 
-    orderbook() {
-        this.serverRef?.orderbook();
-    }
+	orderbook() {
+		this.serverRef?.orderbook();
+	}
 
-    positions() {
-        this.serverRef?.positions();
-    }
+	positions() {
+		this.serverRef?.positions();
+	}
 
-    cancelOrder(orderid: string) {
-        this.serverRef?.cancelOrder(orderid);
-    }
+	cancelOrder(orderid: string) {
+		this.serverRef?.cancelOrder(orderid);
+	}
 
-    brokerlogin(authcode: string) {
-        this.serverRef?.brokerlogin(authcode);
-    }
+	brokerlogin(authcode: string) {
+		this.serverRef?.brokerlogin(authcode);
+	}
 
-    exit() {
-        this.serverRef.exit();
-    }
+	exit() {
+		this.serverRef.exit();
+	}
 }
