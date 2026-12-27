@@ -20,11 +20,14 @@ async function copyRecursive(srcDir, destDir) {
 }
 
 (async () => {
+  const action = process.argv[2];
+
   const srcRoot = path.resolve(__dirname, 'src');
-  const outRoot = path.resolve(__dirname, 'dist');
+  const outRoot = (action === 'deploy') ? path.resolve(__dirname, '../dist/web/v2') : path.resolve(__dirname, 'dist');
+
   try {
     await copyRecursive(srcRoot, outRoot);
-    console.log('Runtime files copied to dist');
+    console.log(`Runtime files copied to ${outRoot}`);
   } catch (err) {
     console.error('Error copying runtime files:', err);
     process.exit(1);
