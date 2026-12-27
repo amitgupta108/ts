@@ -13,8 +13,7 @@ async function copyRecursive(srcDir, destDir) {
       if (entry.name === 'node_modules' || entry.name === 'test') continue;
       await copyRecursive(srcPath, destPath);
     } else {
-      // Skip TypeScript source files – they are compiled to .js in dist.
-      if (['.css', '.html', '.wav', '.js'].includes(path.extname(srcPath)) || srcPath.endsWith('.env'))
+      if (['.html', '.wav', '.js'].includes(path.extname(srcPath)) || srcPath.endsWith('.env'))
         await fs.copyFile(srcPath, destPath);
     }
   }

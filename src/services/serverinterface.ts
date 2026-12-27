@@ -1,4 +1,4 @@
-import type { HistoryRequest, Order } from "../utils/types.js";
+import type { Order } from "../utils/types.js";
 import { io } from "socket.io-client";
 import type { Socket } from "socket.io-client";
 import type { EventService } from "./eventservice.js";

@@ -27,6 +27,7 @@ export class TCOptionChains {
     }
 
     init() {
+        this.parent.getExpiries();
         const header = document.createElement('div');
         header.id = `${this.container.id}_header`;
         header.classList.add('oc-header');
