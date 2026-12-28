@@ -1,5 +1,7 @@
 import type { Quote, Scrip, OptionType, AppProfile } from "../utils/types.js";
 
+const month = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
 export class EventService extends EventTarget {
     public lastfq?: Quote;
     symbol_map = new Map<string, Scrip>();
@@ -72,6 +74,7 @@ export class EventService extends EventTarget {
     }
 
     private emitExpiries(data: any) {
+        this.formatExpiry(data as string[]);
         this.dispatchEvent(new CustomEvent('expiries', { detail: data }));
     }
 
@@ -81,6 +84,14 @@ export class EventService extends EventTarget {
 
     private emitIsConnected(data: any) {
         this.dispatchEvent(new CustomEvent('isConnected', { detail: data }));
+    }
+
+    private formatExpiry(dates: string[]) {
+        for (let i = 0; i < dates.length; i++) {
+            if (dates[i]?.length === 10)
+                dates[i] = dates![i]!.slice(8, 10) + month[Number(dates![i]!.slice(5, 7)) - 1] + dates![i]!.slice(2, 4);
+        }
+        return dates;
     }
 
     getScrip(symbol: string): Scrip {

@@ -13,7 +13,7 @@ async function copyRecursive(srcDir, destDir) {
       if (entry.name === 'node_modules' || entry.name === 'test') continue;
       await copyRecursive(srcPath, destPath);
     } else {
-      if (['.html', '.wav', '.js'].includes(path.extname(srcPath)) || srcPath.endsWith('.env'))
+      if (['.css', '.html', '.wav', '.js'].includes(path.extname(srcPath)) || srcPath.endsWith('.env'))
         await fs.copyFile(srcPath, destPath);
     }
   }

@@ -27,7 +27,6 @@ export class TCOptionChains {
     }
 
     init() {
-        this.parent.getExpiries();
         const header = document.createElement('div');
         header.id = `${this.container.id}_header`;
         header.classList.add('oc-header');
@@ -59,6 +58,7 @@ export class TCOptionChains {
     header(expiries: string[]) {
         if (expiries && expiries.length > 0) {
             this.expiries = expiries;
+            this.activeExpiry = this.expiries[0]!;
             const header = document.getElementById(`${this.container.id}_header`)!;
             header.innerHTML = '';
 
@@ -122,11 +122,10 @@ export class TCOptionChains {
 
     private handleExpirySelect(e: Event) {
         const btn = e.target as HTMLButtonElement;
-        this.activeExpiry = btn.innerText;
-        btn.classList.add('barely-raised-btn:active');
-
-        this.container.querySelector('.barely-raised-btn:active')?.classList.remove('barely-raised-btn:active');
-        this.reload();
+        if (this.activeExpiry !== btn.innerText) {
+            this.activeExpiry = btn.innerText;
+            this.reload();
+        }
     }
 
     private handleRowEvent(e: Event) {

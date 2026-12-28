@@ -24,12 +24,12 @@ export class TPWebApp {
 			if (!this.profile)
 				return this.initialized;
 
+			if (reconnect)
+				this.connect();
+
 			this.eventer.init(this.profile);
 			this.uiApp.init(this.profile!);
 			this.initialized = true;
-
-			if (reconnect)
-				this.connect();
 		}
 		return this.initialized;
 	}

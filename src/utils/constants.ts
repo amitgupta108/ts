@@ -1,6 +1,6 @@
 
-import { ORDERSTATE, ORDERTYPE } from "./types.js";
-import type { FloaterDimension, Order } from "./types.js";
+import { ACTION, ORDERSTATE, ORDERTYPE } from "./types.js";
+import type { FloaterDimension, Order, TOrder } from "./types.js";
 
 export const AUTH_URL = 'https://127.0.0.1:1031/api/profile';
 
@@ -16,13 +16,13 @@ export const tg_1_tabs = ["Chart1", "Chart2"];
 export const tg_3_tabs = ["Positions", "Orderbook", "NetPosition"];
 
 export const order_template = {
+    symbol: '',
     product: 'NRML',
     state: ORDERSTATE.NEW,
-    isModify: false,
     ordertype: ORDERTYPE.MARKET,
+    action: ACTION.BUY,
     quantity: 1,
-    autosl: false,
-};
+} as TOrder;
 
 export const STRIKE_SIZE = {
     NIFTY: 50,
@@ -41,4 +41,4 @@ export const FloaterDefault: FloaterDimension = {
     left: 420,
     width: 420,
     height: 88
-}
+};

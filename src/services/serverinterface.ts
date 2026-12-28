@@ -52,9 +52,10 @@ export class ServerInterface {
             this.socket?.on("connect", () => {
                 console.log("socket connected for appid" + this.socket?.id + "-" + this.profile?.appid + "-" + this.socket?.recovered);
                 this.eventer.eventDispatch('isConnected', { connected: this.isConnected() });
-                if (this.profile?.mode === 'REPLAY') {
-                    this.socket?.emit('session', this.profile.startTime, 1);
-                }
+                if (this.profile?.mode === 'REPLAY' || this.profile?.mode === 'HISTORY')
+                    this.setupReplaySession();
+                else
+                    this.getExpiries();
             });
 
             this.socket?.on("connect_error", (error: any) => {
@@ -96,12 +97,12 @@ export class ServerInterface {
                 this.eventer.eventDispatch("quote", q);
             });
 
-            this.socket?.on("order", (exorder: any) => {
-                if (exorder.appid === this.profile?.appid)
+            this.socket?.on("order", (exorder: Order) => {
+                if (exorder.sub?.appid === this.profile?.appid)
                     this.eventer.eventDispatch('order', exorder);
             });
 
-            this.socket?.on("orderbook", (orders: any[]) => {
+            this.socket?.on("orderbook", (orders: Order[]) => {
                 this.eventer.eventDispatch('orderbook', orders);
             });
 
@@ -141,6 +142,10 @@ export class ServerInterface {
 
     disconnect() {
         this.socket?.disconnect();
+    }
+
+    setupReplaySession() {
+        this.emit('session', { startTime: this.profile?.startTime, speed: 1 });
     }
 
     getExpiries(): void {

@@ -1,4 +1,4 @@
-import type { AppProfile} from "../utils/types.js";
+/*import type { AppProfile} from "../utils/types.js";
 import { Authorizer } from "../services/auth.js";
 
 export class Session {
@@ -24,4 +24,4 @@ export class Session {
             throw new Error("No profile found, please initialize");
         return this.appProfile;
     }
-}
+}*/

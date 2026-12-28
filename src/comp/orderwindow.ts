@@ -36,7 +36,7 @@ export class OrderWindow extends Floater {
 
     private footer() {
         const tfoot = document.createElement("tfoot");
-        tfoot.classList.add('ow-action-panel')
+        tfoot.classList.add('ow-action-panel');
 
         const btn_cancel = document.createElement('button');
         btn_cancel.textContent = "Cancel";
@@ -104,7 +104,7 @@ export class OrderWindow extends Floater {
         }
 
         for (const order of orders) {
-            const row = this.createRow()
+            const row = this.createRow();
             row.title = order.symbol;
             row.querySelector('#ow-scrip')!.textContent = this.parent.eventer!.getScrip(order.symbol)?.name ?? '';
 
@@ -242,9 +242,7 @@ export class OrderWindow extends Floater {
     }
 
     private getOrderTemplate(symbol: string, action: ACTION): Order {
-        const order = structuredClone(order_template) as any
-        order.appid = this.parent.getProfileProperty('appid') as string;
-        order.stockCode = this.parent.getProfileProperty('stockCode') as string;
+        const order = structuredClone(order_template) as Order;
         order.symbol = symbol;
         order.action = action;
 
@@ -334,6 +332,7 @@ export class OrderWindow extends Floater {
             }
 
             order.sub = {};
+            order.sub.appid = this.parent.getProfileProperty('appid') as string;
             if (lmt_price_tb.disabled === false && !this.isPositiveNumber(lmt_price_tb.value)) {
                 lmt_price_tb.style.border = '1px solid red';
                 this.err_validate = true;
